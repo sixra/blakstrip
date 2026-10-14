@@ -165,7 +165,7 @@
   void run();
 </script>
 
-<section class="border-line bg-raised rounded-xl border p-4" aria-label="Compression">
+<section class="border-line bg-panel rounded-xl border p-4" aria-label="Compression">
   <h2 class="text-ink text-sm font-semibold">Make it smaller</h2>
   <p class="text-muted mt-1 text-xs">
     Re-encodes the picture in your browser. Nothing is uploaded, and the result is checked for
@@ -179,14 +179,14 @@
         aria-pressed={activePreset === option.id}
         class={`rounded-lg border px-3 py-2 text-left text-sm ${
           activePreset === option.id
-            ? 'border-redact bg-redact text-surface'
+            ? 'border-redact bg-redact text-on-action'
             : 'border-line hover:bg-line'
         }`}
         onclick={() => choosePreset(option.id)}
       >
         <span class="block font-medium">{option.label}</span>
         <span
-          class={`block text-xs ${activePreset === option.id ? 'text-surface/70' : 'text-muted'}`}
+          class={`block text-xs ${activePreset === option.id ? 'text-on-action/70' : 'text-muted'}`}
           >{option.hint}</span
         >
       </button>
@@ -194,7 +194,7 @@
   </div>
 
   {#if animated}
-    <p class="text-warning mt-3 text-sm">
+    <p class="text-medium mt-3 text-sm">
       This picture is animated. Compressing keeps only its first frame.
     </p>
   {/if}
@@ -291,10 +291,7 @@
   </p>
 
   {#if errorMsg}
-    <p
-      class="border-danger bg-danger-surface text-danger mt-3 rounded-lg border p-3 text-sm"
-      role="alert"
-    >
+    <p class="border-high bg-panel text-high mt-3 rounded-lg border p-3 text-sm" role="alert">
       {errorMsg}
     </p>
   {/if}
@@ -320,7 +317,7 @@
         </div>
         <div class="flex gap-2">
           <dt class="text-muted">{saved >= 0 ? 'Saved' : 'Grew by'}</dt>
-          <dd class={`font-medium ${saved >= 0 ? 'text-positive' : 'text-warning'}`}>
+          <dd class={`font-medium ${saved >= 0 ? 'text-clean' : 'text-medium'}`}>
             {Math.abs(saved)}%
           </dd>
         </div>
@@ -333,7 +330,7 @@
       </dl>
 
       {#if saved < 0}
-        <p class="text-warning mt-2 text-xs">
+        <p class="text-medium mt-2 text-xs">
           This came out larger than the original. That happens when a file is already well
           compressed, or when a flat-colour image is saved as a photo format. Try a lower quality or
           a different format.
@@ -379,10 +376,8 @@
       </figure>
 
       <p
-        class={`mt-3 rounded-lg border p-3 text-sm ${
-          remaining.length === 0
-            ? 'border-positive bg-positive-surface text-positive'
-            : 'border-danger bg-danger-surface text-danger'
+        class={`bg-panel mt-3 rounded-lg border p-3 text-sm ${
+          remaining.length === 0 ? 'border-clean text-clean' : 'border-high text-high'
         }`}
       >
         {!wasVerified
@@ -394,7 +389,7 @@
 
       <button
         type="button"
-        class="bg-redact text-surface hover:bg-ink mt-3 w-full rounded-xl px-4 py-3 font-medium disabled:opacity-60"
+        class="bg-redact text-on-action hover:bg-ink mt-3 w-full rounded-xl px-4 py-3 font-medium disabled:opacity-60"
         disabled={busy}
         onclick={save}
       >

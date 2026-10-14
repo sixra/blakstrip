@@ -1,55 +1,49 @@
 @import 'tailwindcss';
 
-/* Design tokens.
+/* Design tokens, named by job.
  *
- * blakstrip is a black-on-light redaction brand, and the wordmark is the thesis:
- * "blak" in heavy type with "strip" knocked out of a solid black block. The name
- * is the design. A bar only reads as a redaction when it is darker than what
- * surrounds it, which is why the page stays light: black on light is the whole
- * point, and it is the one thing here that cannot be inverted.
+ * `redact` is the pure black of a redaction bar. `action` is the charcoal meant for
+ * main buttons, so a button does not read as a bar. `mark` is the light yellow
+ * behind text still in the file; `sun`, the full yellow, is for lines, fills and
+ * the "Redact all" button. The page stays light: a bar only reads as a redaction
+ * when it is darker than what surrounds it.
  *
- * Semantic names, not palette steps. Components ask for `bg-raised` and
- * `text-muted` so the scheme moves from here. This is what was missing before:
- * four tokens were declared and nothing used them, so ~183 hardcoded neutral
- * classes were the real theme.
- *
- * Every foreground clears WCAG AA (4.5:1) against both `surface` and `raised`,
- * computed rather than eyeballed. Tightest is `faint` at 4.85:1 on surface.
+ * contrast.test.ts checks the pairs these colours were chosen for, and the ratio
+ * each must keep.
  */
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 
-  --color-surface: #f4f4f4; /* the page */
-  --color-raised: #ffffff; /* cards, panels, dialogs */
-  --color-line: #e5e5e5; /* hairlines */
-  --color-line-strong: #d4d4d4; /* hover and focus borders */
+  --color-panel: #ffffff; /* panels, dialogs, fields, the drop zone */
+  --color-inset: #f6f6f8; /* table heads, hover on secondary buttons */
+  --color-ground: #e8e9ec; /* the page */
+  --color-well: #d5d7dc; /* behind the PDF page and the photo */
 
-  --color-ink: #0a0a0a; /* body text        18.00:1 / 19.80:1 */
-  --color-muted: #525252; /* secondary text    7.10:1 /  7.81:1 */
-  --color-faint: #6b6b6b; /* captions          4.85:1 /  5.33:1 */
+  --color-ink: #0b0c0e;
+  --color-muted: #4d525b; /* intros, captions, hints, the footer */
+  --color-disabled: #6b7079; /* text on a disabled control */
+  --color-on-action: #ffffff;
 
-  /* The load-bearing black of a redaction mark, and the same value the wordmark
-     uses for its block. Kept separate from `ink` because they mean different
-     things: one is text you are meant to read, the other is a shape that exists
-     to make text unreadable. */
+  --color-line: #c9ccd2; /* panel borders and rules */
+  --color-edge: #8d929b; /* the edge of anything you act on */
+  --color-focus: #0b0c0e;
+
+  --color-mark: #ffe180;
+  --color-sun: #ffd23f;
+  --color-sun-hover: #ffc23d;
+
+  --color-clean: #0d7339;
+  --color-high: #b91c1c;
+  --color-medium: #a45309;
+  --color-kept: #1d4ed8; /* left in on purpose, such as the rotation tag */
+
+  --color-action: #2b2f36;
+  --color-action-hover: #0b0c0e;
+
   --color-redact: #000000;
   --color-scrim: #000000; /* modal backdrops, used at an opacity */
-
-  /* The one non-neutral in the brand, for the sixra.dev credit. A token rather
-     than a literal because it was inlined in one place, drifted to a brighter
-     orange, and sat at 3.32:1 until axe caught it. 4.72:1 here. */
-  --color-accent: #c73a1a;
-
-  --color-positive: #15803d;
-  --color-positive-surface: #f0fdf4;
-  --color-warning: #a45309;
-  --color-warning-surface: #fffbeb;
-  /* A fill, not a text colour: the amber a destructive button is painted with.
-     `warning` above is dark enough to read as text and far too dark for this. */
-  --color-warning-solid: #fbbf24;
-  --color-danger: #b91c1c;
-  --color-danger-surface: #fef2f2;
+  --color-logo: #0b0c0e; /* the square behind the logo's "b" */
 }
 
 /* Opt out of algorithmic dark mode. Chrome on Android will otherwise invert the
@@ -79,7 +73,7 @@ html {
       background-image: linear-gradient(
         100deg,
         var(--color-ink) 42%,
-        #6b6b6b 50%,
+        var(--color-muted) 50%,
         var(--color-ink) 58%
       );
       background-size: 200% 100%;
@@ -122,7 +116,7 @@ html {
   max-width: min(24rem, calc(100vw - 2rem));
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
-  background: var(--color-raised);
+  background: var(--color-panel);
   padding: 1rem;
   box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.15);
 }
@@ -149,7 +143,7 @@ html {
 
 .sw-toast-accept {
   background: var(--color-redact);
-  color: var(--color-surface);
+  color: var(--color-on-action);
 }
 
 .sw-toast-dismiss {

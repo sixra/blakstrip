@@ -12,6 +12,12 @@ All notable changes to this project are documented in this file. The format is b
   join the HTTPS-only list built into browsers. Once it is on that list, even a first visit never
   goes over plain HTTP.
 
+### Changed
+
+- **Palette**: every page takes the redesign's colours: a cooler grey page, darker hairlines, a new
+  ink and muted grey, and status boxes on white instead of green, amber or red tints. The browser
+  bar and the installed app take the new page grey, `#e8e9ec`.
+
 ## [2.2.0] - 2026-10-08
 
 Redaction now covers text it used to miss, rotated or wrapped onto the next line, and verify stops

@@ -77,8 +77,8 @@ export default defineConfig({
         short_name: 'blakstrip',
         description:
           'Redact PDFs, strip photo metadata and compress images entirely in your browser. Nothing is uploaded.',
-        theme_color: '#f4f4f4',
-        background_color: '#f4f4f4',
+        theme_color: '#e8e9ec',
+        background_color: '#e8e9ec',
         display: 'standalone',
         start_url: '/',
         icons: [

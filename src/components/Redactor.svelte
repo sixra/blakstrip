@@ -433,7 +433,7 @@
   }
 
   const btn =
-    'rounded-lg border border-line px-3 py-1.5 text-sm text-ink transition hover:border-line-strong disabled:cursor-not-allowed disabled:opacity-40';
+    'rounded-lg border border-line px-3 py-1.5 text-sm text-ink transition hover:border-edge disabled:cursor-not-allowed disabled:opacity-40';
 
   // Everything here happens asynchronously and is otherwise announced only by a
   // button label changing, which screen readers report unreliably. The region is
@@ -491,7 +491,7 @@
           >Redo</button
         >
         <button
-          class="bg-redact text-surface rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          class="bg-redact text-on-action rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           onclick={exportPdf}
           disabled={exporting}
           >{exporting
@@ -506,7 +506,7 @@
 
     {#if errorMsg}
       <p
-        class="border-danger/40 bg-danger-surface text-danger mb-4 rounded-lg border px-3 py-2 text-sm"
+        class="border-high/40 bg-panel text-high mb-4 rounded-lg border px-3 py-2 text-sm"
         role="alert"
       >
         {errorMsg}
@@ -528,7 +528,7 @@
         placeholder="Find text to redact across all pages…"
         aria-label="Find text to redact"
         aria-describedby={hasTextLayer ? undefined : 'no-text-layer-help'}
-        class="border-line-strong bg-raised text-ink placeholder:text-faint focus:border-redact disabled:bg-line disabled:text-faint w-full max-w-72 rounded-lg border px-3 py-1.5 text-sm focus:outline-none disabled:cursor-not-allowed"
+        class="border-edge bg-panel text-ink placeholder:text-muted focus:border-redact disabled:bg-line disabled:text-disabled w-full max-w-72 rounded-lg border px-3 py-1.5 text-sm focus:outline-none disabled:cursor-not-allowed"
       />
       <button
         class={btn}
@@ -539,7 +539,7 @@
       </button>
       {#if searchMatches.length > 0}
         <button
-          class="bg-warning-solid text-ink rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90"
+          class="bg-sun text-ink rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90"
           onclick={redactAllMatches}>Redact all {searchMatches.length}</button
         >
       {:else if noMatches}
@@ -553,7 +553,7 @@
         >Apply page to all</button
       >
       {#if auditReport && !hasTextLayer}
-        <p id="no-text-layer-help" class="text-warning basis-full text-xs">
+        <p id="no-text-layer-help" class="text-medium basis-full text-xs">
           This file has no text layer, so search can't find words. Draw boxes to redact instead.
         </p>
       {/if}
@@ -562,10 +562,7 @@
     {#if auditReport}
       <AuditPanel report={auditReport} />
     {:else if auditFailed}
-      <p
-        class="border-warning bg-warning-surface text-warning mb-4 rounded-xl border p-4 text-sm"
-        role="alert"
-      >
+      <p class="border-medium bg-panel text-medium mb-4 rounded-xl border p-4 text-sm" role="alert">
         Couldn't inspect this file for hidden data, so nothing is listed above. That is not a clean
         bill of health: treat it as unknown, and read the verify dialog carefully before you
         download.
@@ -615,7 +612,7 @@
           {/snippet}
           {#snippet deleteButton(r: RedactionRect)}
             <button
-              class="bg-redact text-surface ring-redact pointer-events-auto absolute -top-3 -right-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+              class="bg-redact text-on-action ring-redact pointer-events-auto absolute -top-3 -right-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
               onclick={(e) => {
                 e.stopPropagation();
                 deleteRect(r);
@@ -631,7 +628,7 @@
               {@render posBox(preview, 'absolute border-2 border-redact bg-redact/30')}
             {/if}
             {#each searchPreview as r, i (`s${i}`)}
-              {@render posBox(r, 'absolute border-2 border-warning bg-warning-solid/25')}
+              {@render posBox(r, 'absolute border-2 border-medium bg-sun/25')}
             {/each}
           </div>
         </div>

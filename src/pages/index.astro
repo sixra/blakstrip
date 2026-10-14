@@ -39,7 +39,7 @@ const sizes = PRESETS.map(({ id, label }) => {
     // Green, not the severity palette the other cards use: a saving is a good
     // outcome, and amber here would read as a warning about the file you just
     // made smaller. These must stay whole literals for Tailwind to find them.
-    dot: 'bg-positive',
+    dot: 'bg-clean',
     label,
     detail: `${formatBytes(row.bytes)} ${row.format.toUpperCase()} · ${percentSaved(compressed.source.bytes, row.bytes)}% smaller`,
   };
@@ -69,7 +69,7 @@ const MAX_ROWS = 5;
 const findingCard = (sample: string, findings: Finding[]): Card => ({
   meta: `${sample} · ${findings.length} found`,
   rows: findings.slice(0, MAX_ROWS).map((finding) => ({
-    dot: finding.severity === 'high' ? 'bg-danger' : 'bg-warning',
+    dot: finding.severity === 'high' ? 'bg-high' : 'bg-medium',
     // The dot carries severity to the eye and nothing carried it otherwise. Same
     // wording FindingsList.svelte uses for the same data on the tool pages.
     note: finding.severity === 'high' ? 'High severity: ' : 'Medium severity: ',
@@ -154,7 +154,7 @@ const description =
         </p>
         {/* -ml-2 cancels the strip's padding so "Nothing" aligns with "your" below. */}
         <h1 class="text-5xl font-bold tracking-tight sm:text-7xl">
-          <span class="bg-redact text-surface -ml-2 px-2">Nothing</span> leaves
+          <span class="bg-redact text-on-action -ml-2 px-2">Nothing</span> leaves
           <br />
           your device.
         </h1>
@@ -166,7 +166,7 @@ const description =
           blakstrip does the work in your browser. Open the network panel before you start, and
           watch it stay empty.
         </p>
-        <p class="text-faint mt-6 font-mono text-xs tracking-[0.2em] uppercase">
+        <p class="text-muted mt-6 font-mono text-xs tracking-[0.2em] uppercase">
           Fully private · free · works offline
         </p>
       </div>
@@ -193,7 +193,7 @@ const description =
             <a
               href={tool.href}
               aria-labelledby={`card-${tool.href.slice(1)}`}
-              class="border-line bg-raised hover:border-line-strong focus-visible:border-redact focus-visible:ring-redact group flex flex-col rounded-2xl border p-6 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              class="border-line bg-panel hover:border-edge focus-visible:border-redact focus-visible:ring-redact group flex flex-col rounded-2xl border p-6 transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <h3 id={`card-${tool.href.slice(1)}`} class="text-xl font-semibold tracking-tight">
                 {tool.name}
@@ -207,7 +207,7 @@ const description =
               <p class="text-muted mt-2 text-sm">{tool.pitch}</p>
 
               <div class="mt-5">
-                <p class="text-faint font-mono text-xs">{cards[tool.href].meta}</p>
+                <p class="text-muted font-mono text-xs">{cards[tool.href].meta}</p>
                 {/* Label and value share a line only while the card is full width,
                       which is below `lg`. In the three-column layout the card interior
                       is about 310px and the widest row wants nearer 390px, so the two
@@ -244,7 +244,7 @@ const description =
                 {/* Outside the list, so a screen reader is not told there are six
                       items when the tool found eight and the card is showing five. */}
                 {cards[tool.href].more > 0 && (
-                  <p class="text-faint mt-2 pl-[calc(0.375rem+0.75rem)] text-xs">
+                  <p class="text-muted mt-2 pl-[calc(0.375rem+0.75rem)] text-xs">
                     and {cards[tool.href].more} more
                   </p>
                 )}
@@ -252,7 +252,7 @@ const description =
             </a>
           ))}
         </div>
-        <p class="text-faint mt-4 text-sm text-pretty">
+        <p class="text-muted mt-4 text-sm text-pretty">
           Those are real results. The findings come from these tools reading sample files while this
           page was built, and the sizes from the same encoders the compressor ships, run in a
           browser and checked in with the tests. Not a screenshot.
@@ -261,7 +261,7 @@ const description =
 
       <section class="mt-24 max-w-3xl" aria-labelledby="verify">
         <h2 id="verify" class="text-2xl font-bold tracking-tight sm:text-3xl">
-          <span class="bg-redact text-surface px-2">Verify it yourself</span>
+          <span class="bg-redact text-on-action px-2">Verify it yourself</span>
         </h2>
         {/* The hero already tells you to watch the network panel, so this says the
             part the hero cannot: why it stays empty, and what else to try. */}

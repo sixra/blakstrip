@@ -45,7 +45,7 @@ const features = [
         <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">
           Redact a PDF.
           <br />
-          Leave <span class="bg-redact text-surface px-2">nothing</span> behind.
+          Leave <span class="bg-redact text-on-action px-2">nothing</span> behind.
         </h1>
         <p class="text-muted mt-5 text-lg">
           Remove sensitive text and hidden details from any PDF, permanently. Your file never leaves
@@ -61,7 +61,7 @@ const features = [
         </h2>
         <div class="mt-6 grid gap-5 sm:grid-cols-2">
           {features.map((feature) => (
-            <article class="border-line bg-raised rounded-2xl border p-6">
+            <article class="border-line bg-panel rounded-2xl border p-6">
               <h3 class="text-base font-semibold">{feature.title}</h3>
               <p class="text-muted mt-2 text-sm">{feature.body}</p>
             </article>

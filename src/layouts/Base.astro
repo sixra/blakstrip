@@ -15,7 +15,7 @@ interface Props {
 
 // Both defaults are deliberately tool-neutral. They used to describe PDF
 // redaction, which was right when that was the only tool and became a wrong
-// claim on the hub and the photo tool the moment there were two. The description
+// claim on the home and the photo tool the moment there were two. The description
 // is only a fallback, since every page passes its own, but the alt text shipped
 // on all of them.
 const {
@@ -41,7 +41,7 @@ const ogImage = new URL('/og-image.png', Astro.site);
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#f4f4f4" />
+    <meta name="theme-color" content="#e8e9ec" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -65,10 +65,10 @@ const ogImage = new URL('/og-image.png', Astro.site);
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
   </head>
-  <body class="bg-surface text-ink min-h-dvh font-sans antialiased">
+  <body class="bg-ground text-ink min-h-dvh font-sans antialiased">
     <a
       href="#main"
-      class="focus:bg-redact focus:text-surface sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded focus:px-3 focus:py-2"
+      class="focus:bg-redact focus:text-on-action sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded focus:px-3 focus:py-2"
     >
       Skip to content
     </a>

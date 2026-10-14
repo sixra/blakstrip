@@ -69,7 +69,7 @@
     type="button"
     class={[
       'flex min-h-72 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-10 text-center transition',
-      dragOver ? 'border-redact bg-line' : 'border-line bg-raised',
+      dragOver ? 'border-redact bg-line' : 'border-line bg-panel',
     ]}
     ondragover={(e) => {
       e.preventDefault();
@@ -86,7 +86,7 @@
     </span>
   </button>
   {#if error}
-    <p class="text-danger mt-3 text-center text-sm" role="alert">
+    <p class="text-high mt-3 text-center text-sm" role="alert">
       Could not open that file: {error}
     </p>
   {/if}

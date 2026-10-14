@@ -158,7 +158,7 @@
     </div>
 
     <section
-      class={`mb-4 rounded-xl border p-4 ${findings.length > 0 && status !== 'done' ? 'border-warning bg-warning-surface' : 'border-line bg-raised'}`}
+      class={`bg-panel mb-4 rounded-xl border p-4 ${findings.length > 0 && status !== 'done' ? 'border-medium' : 'border-line'}`}
       aria-label="File audit"
     >
       <FindingsList
@@ -190,18 +190,18 @@
     {#if status === 'loaded'}
       <button
         type="button"
-        class="bg-redact text-surface hover:bg-ink w-full rounded-xl px-4 py-3 font-medium"
+        class="bg-redact text-on-action hover:bg-ink w-full rounded-xl px-4 py-3 font-medium"
         onclick={clean}
       >
         {findings.length > 0 ? 'Remove all of it' : 'Clean it anyway'}
       </button>
     {:else if status === 'done'}
       <section
-        class={`mb-4 rounded-xl border p-4 ${remaining.length === 0 ? 'border-positive bg-positive-surface' : 'border-danger bg-danger-surface'}`}
+        class={`bg-panel mb-4 rounded-xl border p-4 ${remaining.length === 0 ? 'border-clean' : 'border-high'}`}
         aria-label="Verification"
       >
         {#if remaining.length === 0}
-          <h2 class="text-positive text-sm font-semibold">
+          <h2 class="text-clean text-sm font-semibold">
             Verified clean. We re-read the finished file and found nothing.
           </h2>
         {:else}
@@ -221,7 +221,7 @@
 
       <button
         type="button"
-        class="bg-redact text-surface hover:bg-ink w-full rounded-xl px-4 py-3 font-medium"
+        class="bg-redact text-on-action hover:bg-ink w-full rounded-xl px-4 py-3 font-medium"
         onclick={save}>Download the clean file</button
       >
 

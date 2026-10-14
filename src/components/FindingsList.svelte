@@ -12,11 +12,11 @@
   const { findings, heading, emptyMessage }: Props = $props();
 
   // FindingSeverity is 'high' | 'medium', so there is no third case to style.
-  const sevClass = (s: FindingSeverity): string => (s === 'high' ? 'bg-danger' : 'bg-warning');
+  const sevClass = (s: FindingSeverity): string => (s === 'high' ? 'bg-high' : 'bg-medium');
 </script>
 
 {#if findings.length > 0}
-  <h2 class="text-warning text-sm font-semibold">{heading(findings.length)}</h2>
+  <h2 class="text-medium text-sm font-semibold">{heading(findings.length)}</h2>
   <ul class="mt-2 space-y-1">
     {#each findings as f (f.id)}
       <li class="text-muted flex items-start gap-2 text-sm">

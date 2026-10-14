@@ -1,5 +1,5 @@
 ---
-// Shared site header: brand wordmark (links to the hub), the tool links, and the
+// Shared site header: brand wordmark (links to the home), the tool links, and the
 // quiet install affordance. Used by every page so all of them stay identical.
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
@@ -52,7 +52,7 @@ const here = Astro.url.pathname.replace(/\.html$/, '');
           <a
             href={tool.href}
             aria-current={here === tool.href ? 'page' : undefined}
-            class="text-muted hover:bg-raised hover:text-ink aria-[current=page]:bg-redact aria-[current=page]:text-surface rounded-lg px-3 py-1.5 text-sm transition-colors"
+            class="text-muted hover:bg-panel hover:text-ink aria-[current=page]:bg-redact aria-[current=page]:text-on-action rounded-lg px-3 py-1.5 text-sm transition-colors"
           >
             {tool.nav}
           </a>

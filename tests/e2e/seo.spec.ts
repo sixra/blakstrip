@@ -75,12 +75,27 @@ test('each tool page declares its own application entity, not a shared one', asy
   }
 });
 
-test('the hub declares the website and lists every tool as a part', async ({ request }) => {
+test('the home declares the website and lists every tool as a part', async ({ request }) => {
   const schema = jsonLd(await (await request.get('/')).text());
 
   expect(schema['@type']).toBe('WebSite');
-  // Built from the registry, so a tool added without a hub entry fails here.
+  // Built from the registry, so a tool added without a home entry fails here.
   expect(schema.hasPart?.map((part) => part['@id'])).toEqual(TOOLS.map((tool) => tool.entityId));
+});
+
+test('the theme colour on every page and in the manifest is the ground, #e8e9ec', async ({
+  request,
+}) => {
+  for (const route of ROUTES) {
+    expect(attr(await (await request.get(route)).text(), 'name="theme-color"')).toBe('#e8e9ec');
+  }
+
+  const manifest = (await (await request.get('/manifest.webmanifest')).json()) as {
+    theme_color?: string;
+    background_color?: string;
+  };
+  expect(manifest.theme_color).toBe('#e8e9ec');
+  expect(manifest.background_color).toBe('#e8e9ec');
 });
 
 test('an unknown address answers 404 with a page search engines skip', async ({ request }) => {

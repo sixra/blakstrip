@@ -88,7 +88,7 @@
       <div
         id="ios-install-hint"
         role="note"
-        class="border-line bg-raised text-muted absolute top-full right-0 z-20 mt-2 w-60 rounded-lg border p-3 text-left text-xs shadow-lg"
+        class="border-line bg-panel text-muted absolute top-full right-0 z-20 mt-2 w-60 rounded-lg border p-3 text-left text-xs shadow-lg"
       >
         On iPhone or iPad, tap the Share button, then
         <strong class="text-ink font-semibold">Add to Home Screen</strong>. blakstrip then opens

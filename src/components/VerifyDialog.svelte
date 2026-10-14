@@ -21,9 +21,8 @@
   });
 
   const btn =
-    'rounded-lg border border-line px-3 py-1.5 text-sm text-ink transition hover:border-line-strong';
-  const alert =
-    'rounded-lg border border-danger/40 bg-danger-surface px-3 py-2 text-sm text-danger';
+    'rounded-lg border border-line px-3 py-1.5 text-sm text-ink transition hover:border-edge';
+  const alert = 'rounded-lg border border-high/40 bg-panel px-3 py-2 text-sm text-high';
 </script>
 
 <!-- Always mounted, contents gated: unmounting an open dialog would tear it out
@@ -32,7 +31,7 @@
   bind:this={dialogEl}
   aria-labelledby="verify-title"
   onclose={onCancel}
-  class="border-line bg-raised backdrop:bg-scrim/50 m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border p-6"
+  class="border-line bg-panel backdrop:bg-scrim/50 m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border p-6"
 >
   {#if report}
     <div>
@@ -42,9 +41,7 @@
       </p>
 
       {#if report.clean}
-        <p
-          class="border-positive/40 bg-positive-surface text-positive mt-4 rounded-lg border px-3 py-2 text-sm"
-        >
+        <p class="border-clean/40 bg-panel text-clean mt-4 rounded-lg border px-3 py-2 text-sm">
           ✓ No text, metadata, attachments, or scripts are recoverable, and none of your redacted
           terms survived.
         </p>
@@ -79,9 +76,7 @@
                again on a page the user left alone. Separated so the remedy reads
                as an instruction rather than another alarm. -->
           {#each report.survivingElsewhere as s (s.term)}
-            <p
-              class="border-warning bg-warning-surface text-warning rounded-lg border px-3 py-2 text-sm"
-            >
+            <p class="border-medium bg-panel text-medium rounded-lg border px-3 py-2 text-sm">
               <strong>Also on {s.pages.length === 1 ? 'a page' : 'pages'} you didn't redact:</strong
               >
               “{s.term}” is covered where you boxed it, but still readable on page
@@ -91,7 +86,7 @@
         </div>
       {/if}
 
-      <p class="text-warning mt-3 text-xs">
+      <p class="text-medium mt-3 text-xs">
         This re-reads the exported file: the text and hidden data left in it, and the pixels of
         every redacted page to confirm each box actually covers what's underneath. It can only check
         the text you redacted; review the recoverable text below for anything you missed.
@@ -121,7 +116,7 @@
       <div class="mt-6 flex justify-end gap-3">
         <button class={btn} onclick={onCancel}>Cancel</button>
         <button
-          class="bg-redact text-surface rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-90"
+          class="bg-redact text-on-action rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-90"
           onclick={onDownload}>{report.clean ? 'Download redacted PDF' : 'Download anyway'}</button
         >
       </div>
