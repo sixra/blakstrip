@@ -12,9 +12,6 @@
  * each must keep.
  */
 @theme {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
-
   --color-panel: #ffffff; /* panels, dialogs, fields, the drop zone */
   --color-inset: #f6f6f8; /* table heads, hover on secondary buttons */
   --color-ground: #e8e9ec; /* the page */
@@ -44,6 +41,12 @@
   --color-redact: #000000;
   --color-scrim: #000000; /* modal backdrops, used at an opacity */
   --color-logo: #0b0c0e; /* the square behind the logo's "b" */
+}
+
+/* Both variables come from <Font /> in Base.astro, set up under `fonts` in astro.config.mjs. */
+@theme inline {
+  --font-sans: var(--font-atkinson);
+  --font-mono: var(--font-atkinson-mono);
 }
 
 /* Opt out of algorithmic dark mode. Chrome on Android will otherwise invert the

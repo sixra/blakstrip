@@ -205,4 +205,6 @@ privately: see [SECURITY.md](./SECURITY.md).
 
 ## License
 
-[MIT](./LICENSE) © sixra
+[MIT](./LICENSE) © sixra, except the Atkinson Hyperlegible fonts in
+[`src/assets/fonts/`](./src/assets/fonts/), which are under the SIL Open Font License 1.1 (see the
+`OFL-*.txt` files beside them).

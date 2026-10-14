@@ -10,6 +10,16 @@ test('the service worker precaches the pdf.js worker', async ({ request }) => {
   expect(sw).toContain('pdf.worker');
 });
 
+// Offline, a font missing from the precache leaves every page in the fallback face.
+test('the service worker precaches every font file the home uses', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  const fonts = [...new Set(html.match(/\/_astro\/fonts\/[\w-]+\.woff2/g))];
+  expect(fonts, 'the home should use four font files').toHaveLength(4);
+
+  const sw = await (await request.get('/sw.js')).text();
+  for (const font of fonts) expect(sw).toContain(`url:"${font.slice(1)}"`);
+});
+
 // How an update reaches someone who already has the site installed. This is the
 // path that shipped broken: the worker waited to be told to activate while the
 // registration expected it to activate on its own, so it sat in `waiting` behind

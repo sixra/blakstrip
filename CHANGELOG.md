@@ -17,6 +17,10 @@ All notable changes to this project are documented in this file. The format is b
 - **Palette**: every page takes the redesign's colours: a cooler grey page, darker hairlines, a new
   ink and muted grey, and status boxes on white instead of green, amber or red tints. The browser
   bar and the installed app take the new page grey, `#e8e9ec`.
+- **Type**: text is set in Atkinson Hyperlegible Next and data in Atkinson Hyperlegible Mono. Both
+  are served from blakstrip.com itself and kept for offline use, so loading a page still asks no
+  other site for anything. Names with Central European or Turkish letters (ł, č, ğ) stay in the
+  same typeface.
 
 ## [2.2.0] - 2026-10-08
 

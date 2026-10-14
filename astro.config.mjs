@@ -1,6 +1,6 @@
 // @ts-check
 import process from 'node:process';
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import svelte from '@astrojs/svelte';
 import tailwindcss from '@tailwindcss/vite';
@@ -10,6 +10,29 @@ import inlineBytes from './vite-plugin-inline-bytes.mjs';
 // In production the CSP locks network egress to nothing; the dev branch below
 // keeps a websocket open for Vite's HMR in case the policy is emitted there.
 const isDev = process.argv.includes('dev');
+
+// Google Fonts' latin-ext range, set on the latin-ext faces only to keep each page's head short.
+// For these code points the browser tries those faces first, then the latin face for ı, Œ and œ.
+/** @type {[string, ...string[]]} */
+const latinExtRange = [
+  'U+0100-02BA',
+  'U+02BD-02C5',
+  'U+02C7-02CC',
+  'U+02CE-02D7',
+  'U+02DD-02FF',
+  'U+0304',
+  'U+0308',
+  'U+0329',
+  'U+1D00-1DBF',
+  'U+1E00-1E9F',
+  'U+1EF2-1EFF',
+  'U+2020',
+  'U+20A0-20AB',
+  'U+20AD-20C4',
+  'U+2113',
+  'U+2C60-2C7F',
+  'U+A720-A7FF',
+];
 
 // https://astro.build/config
 export default defineConfig({
@@ -50,6 +73,52 @@ export default defineConfig({
       ],
     },
   },
+
+  // Committed files, not a remote provider: that one downloads at build time, so a
+  // fork could no longer build from this repo alone, and an offline build would fail.
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: 'Atkinson Hyperlegible Next',
+      cssVariable: '--font-atkinson',
+      options: {
+        variants: [
+          {
+            weight: '200 800',
+            style: 'normal',
+            src: ['./src/assets/fonts/atkinson-hyperlegible-next-latin.woff2'],
+          },
+          {
+            weight: '200 800',
+            style: 'normal',
+            unicodeRange: latinExtRange,
+            src: ['./src/assets/fonts/atkinson-hyperlegible-next-latin-ext.woff2'],
+          },
+        ],
+      },
+    },
+    {
+      provider: fontProviders.local(),
+      name: 'Atkinson Hyperlegible Mono',
+      cssVariable: '--font-atkinson-mono',
+      fallbacks: ['monospace'],
+      options: {
+        variants: [
+          {
+            weight: '200 800',
+            style: 'normal',
+            src: ['./src/assets/fonts/atkinson-hyperlegible-mono-latin.woff2'],
+          },
+          {
+            weight: '200 800',
+            style: 'normal',
+            unicodeRange: latinExtRange,
+            src: ['./src/assets/fonts/atkinson-hyperlegible-mono-latin-ext.woff2'],
+          },
+        ],
+      },
+    },
+  ],
 
   integrations: [
     svelte(),
