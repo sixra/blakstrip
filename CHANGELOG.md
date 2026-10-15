@@ -26,6 +26,10 @@ All notable changes to this project are documented in this file. The format is b
   line, Install app is a button instead of shimmering text, and links show a light yellow mark on
   hover. Pages use the window's width up to 1392px, and every link and control shows the same dark
   focus ring.
+- **Drop zone**: each tool page waits for a file in a white box with a dashed edge, the tool's line
+  and one dark button named for what it takes: "Choose a PDF file", "Choose a photo", "Choose a
+  picture". The box turns grey with a dark edge while a file is over it. Only the button opens the
+  file picker; a file dropped anywhere on the box still opens.
 
 ## [2.2.0] - 2026-10-08
 

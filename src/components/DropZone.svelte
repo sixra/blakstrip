@@ -1,12 +1,14 @@
 <script lang="ts">
+  import { dropFile } from '../lib/drop-file';
+
   interface Props {
     /** Shown below the zone when the last attempt failed. */
     error: string;
-    /** Prompt inside the zone, e.g. "Drop a PDF to redact". */
+    /** The zone's line, e.g. "Drop a PDF to redact". */
     prompt: string;
     /** `accept` for the file input, e.g. "application/pdf" or "image/jpeg,image/png". */
     accept: string;
-    /** Accessible name for the hidden input. */
+    /** The button's words, which also name the file input, e.g. "Choose a photo". */
     inputLabel: string;
     /**
      * Reject a file before it reaches `onFile`, returning why. The check lives
@@ -21,9 +23,6 @@
 
   const { error, prompt, accept, inputLabel, validate, onFile, onReject }: Props = $props();
 
-  let dragOver = $state(false);
-  let fileInput = $state<HTMLInputElement>();
-
   function offer(file: File): void {
     const reason = validate(file);
     if (reason) {
@@ -33,18 +32,6 @@
     onFile(file);
   }
 
-  // dragleave also fires when the pointer crosses onto a child element, which
-  // would flicker the highlight; only clear it when the pointer truly left.
-  function onDragLeave(e: DragEvent): void {
-    const to = e.relatedTarget as Node | null;
-    if (!to || !(e.currentTarget as HTMLElement).contains(to)) dragOver = false;
-  }
-  function onDrop(e: DragEvent): void {
-    e.preventDefault();
-    dragOver = false;
-    const file = e.dataTransfer?.files?.[0];
-    if (file) offer(file);
-  }
   function onInputChange(e: Event): void {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
@@ -55,45 +42,20 @@
   }
 </script>
 
-<!-- The width lives here rather than in each tool's container, so every drop zone
-     is the same size whether the tool spans the column (PDF) or stops at max-w-3xl
-     (the photo tools). A drop target gains nothing from being wider than this. -->
-<div class="mx-auto w-full max-w-3xl">
-  <!-- A real button, so the visible text is the accessible name (WCAG 2.5.3) and
-       Enter/Space come from the platform. The error lives outside it: `button` has
-       children-presentational semantics, so anything nested here is hidden from
-       screen readers, and this is the only feedback a failed open gets. -->
-  <button
-    type="button"
-    class={[
-      'flex min-h-72 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-10 text-center transition',
-      dragOver ? 'border-redact bg-line' : 'border-line bg-panel',
-    ]}
-    ondragover={(e) => {
-      e.preventDefault();
-      dragOver = true;
-    }}
-    ondragleave={onDragLeave}
-    ondrop={onDrop}
-    onclick={() => fileInput?.click()}
+<div class="flex flex-col gap-3">
+  <div
+    class="bg-panel border-edge data-over:bg-inset data-over:border-ink flex flex-col gap-3 rounded-[10px] border-2 border-dashed p-4"
+    {@attach dropFile(offer)}
   >
-    <span class="text-ink text-lg font-medium">{prompt}</span>
-    <span class="text-muted text-sm">
-      or <span class="pp-click">click</span><span class="pp-tap">tap</span> to choose a file · nothing
-      leaves your browser
-    </span>
-  </button>
+    <p class="text-[15px]/tight font-bold">{prompt}</p>
+    <label class="btn btn-main relative min-h-12 self-start px-6 text-[15px] font-bold">
+      {inputLabel}
+      <input type="file" {accept} class="sr-only" onchange={onInputChange} />
+    </label>
+  </div>
   {#if error}
-    <p class="text-high mt-3 text-center text-sm" role="alert">
+    <p class="text-high text-sm font-bold" role="alert">
       Could not open that file: {error}
     </p>
   {/if}
-  <input
-    bind:this={fileInput}
-    type="file"
-    {accept}
-    class="sr-only"
-    onchange={onInputChange}
-    aria-label={inputLabel}
-  />
 </div>
