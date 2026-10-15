@@ -40,6 +40,12 @@ All notable changes to this project are documented in this file. The format is b
   grey well, and beside it on a wide screen a white panel that lists what the photo carries, removes
   it and reports the re-read; on a phone the list comes first, then the photo, then the button.
   "What this removes" runs four across on a wide screen.
+- **Compress an image**: the page is headed "Compress an image" and takes the same layout as Remove
+  image metadata. The preview opens on the whole picture, fitted to the space; "Show at full size"
+  switches to the 1:1 view you can pan around, and "Compare with original" swaps in the original in
+  either view and keeps its name. The presets are three rows with the pressed one dark, the saving
+  is in bold instead of green, and the AVIF note is plain text because that file is not re-read.
+  While a new compression runs, "Download the smaller file" and the last result's numbers turn grey.
 
 ## [2.2.0] - 2026-10-08
 

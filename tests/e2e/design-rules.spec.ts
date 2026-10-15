@@ -31,6 +31,8 @@ const MAIN_ACTIONS = [
   'Remove all of it',
   'Clean it anyway',
   'Download the clean file',
+  'Choose a picture',
+  'Download the smaller file',
 ];
 
 // One control of each kind is hovered and focused per state; a kind the state does not show
@@ -43,6 +45,11 @@ const CONTROL_KINDS = [
   'header a[href="/"]',
   'main p a',
   'footer a',
+  'main [aria-pressed="false"]',
+  'main [aria-pressed="true"]',
+  'main summary',
+  'main select',
+  'main input[type="range"]',
 ];
 
 interface Breaches {
@@ -240,10 +247,28 @@ const stripRemoved = async (page: Page): Promise<void> => {
   await expect(page.getByRole('button', { name: 'Download the clean file' })).toBeVisible();
 };
 
+const compressIdle = async (page: Page): Promise<void> => {
+  await page.goto('/image-compress');
+  await expect(page.getByText('Choose a picture')).toBeVisible();
+};
+
+const compressDone = async (page: Page): Promise<void> => {
+  await compressIdle(page);
+  await page.getByLabel('Choose a picture').setInputFiles(SAMPLE_PHOTO);
+  await expect(page.getByRole('button', { name: 'Download the smaller file' })).toBeVisible({
+    timeout: 60_000,
+  });
+  // Opened so the fields inside Settings are measured too.
+  await page.getByText('Settings').click();
+  await expect(page.getByLabel('Save as')).toBeVisible();
+};
+
 const STATES: [string, (page: Page) => Promise<void>][] = [
   ['/media-strip idle', stripIdle],
   ['/media-strip with the sample photo', stripLoaded],
   ['/media-strip after "Remove all of it"', stripRemoved],
+  ['/image-compress idle', compressIdle],
+  ['/image-compress with the sample photo compressed', compressDone],
 ];
 
 for (const width of [1440, 390]) {

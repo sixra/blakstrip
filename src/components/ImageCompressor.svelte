@@ -1,8 +1,10 @@
 <script lang="ts">
   import { mimeTypeFor, requireFormat, type MediaFormat } from '@lib/media';
+  import { formatBytes } from '@lib/media/compress';
   import { clearUnsaved, markUnsaved } from '@lib/unsaved';
   import CompressPanel from './CompressPanel.svelte';
   import DropZone from './DropZone.svelte';
+  import FileToolbar from './FileToolbar.svelte';
 
   type Status = 'idle' | 'error' | 'loaded';
 
@@ -81,7 +83,7 @@
 
 <svelte:window onbeforeunload={releaseUrl} />
 
-<div class="mx-auto w-full max-w-3xl">
+<div class="flex flex-col gap-3">
   <p class="sr-only" role="status" aria-live="polite">{liveStatus}</p>
 
   {#if status === 'idle' || status === 'error'}
@@ -101,19 +103,12 @@
         errorMsg = reason;
       }}
     />
-  {:else}
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <span class="text-muted max-w-56 truncate text-sm">{fileName}</span>
-      <span class="bg-line text-muted rounded px-2 py-0.5 text-xs uppercase">{format}</span>
-      <button
-        type="button"
-        class="border-line hover:bg-line ml-auto rounded-lg border px-3 py-1.5 text-sm"
-        onclick={reset}>Open another</button
-      >
-    </div>
-
-    {#if original && format}
-      <CompressPanel bytes={original} {format} {fileName} sourceUrl={originalUrl} />
-    {/if}
+  {:else if original && format}
+    <FileToolbar
+      {fileName}
+      fileMeta={`${format.toUpperCase()}, ${formatBytes(original.length)}`}
+      onOpenAnother={reset}
+    />
+    <CompressPanel bytes={original} {format} {fileName} sourceUrl={originalUrl} />
   {/if}
 </div>

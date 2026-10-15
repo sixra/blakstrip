@@ -13,7 +13,9 @@
   import type { Finding } from '@lib/types';
   import { clearUnsaved, markUnsaved } from '@lib/unsaved';
   import DropZone from './DropZone.svelte';
+  import FileToolbar from './FileToolbar.svelte';
   import FindingsList from './FindingsList.svelte';
+  import PhotoWorkArea from './PhotoWorkArea.svelte';
 
   type Status = 'idle' | 'error' | 'loaded' | 'done';
 
@@ -160,96 +162,87 @@
       }}
     />
   {:else}
-    <div class="panel flex items-center gap-2 px-2 py-2">
-      <p class="min-w-0 flex-1 px-2 py-3 wrap-break-word">
-        <span class="font-mono text-sm font-bold">{fileName}</span>
-        <span class="text-muted ml-1 inline-block text-[13px]">{fileMeta}</span>
-      </p>
-      <button type="button" class="btn btn-secondary" onclick={reset}>Open another</button>
-    </div>
+    <FileToolbar {fileName} {fileMeta} onOpenAnother={reset} />
 
-    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_440px]">
-      {#if previewUrl}
-        <figure class="bg-well flex flex-col items-center gap-3 rounded-[10px] p-4">
-          <img
-            src={previewUrl}
-            alt={status === 'done' ? 'The cleaned file' : 'The file you opened'}
-            class="max-h-96 max-w-full rounded-[6px] lg:max-h-[560px]"
+    <PhotoWorkArea label="File audit">
+      {#snippet picture()}
+        <img
+          src={previewUrl}
+          alt={status === 'done' ? 'The cleaned file' : 'The file you opened'}
+          class="max-h-96 max-w-full rounded-[6px] lg:max-h-[560px]"
+        />
+      {/snippet}
+
+      {#snippet caption()}
+        <p class="text-muted text-center text-[13px]">
+          {status === 'done' ? 'After' : 'Before'} cleaning, never uploaded
+        </p>
+      {/snippet}
+
+      {#snippet aside()}
+        <!-- Hidden when the run removed nothing it found, which the re-read below says. -->
+        {#if listed.length > 0 || findings.length === 0}
+          <FindingsList
+            findings={listed}
+            removed={status === 'done'}
+            heading={(count) =>
+              // Past tense once the strip has run. Leaving it in the present tense
+              // put "this file is carrying 1 thing" directly under "verified clean",
+              // which reads as the tool contradicting itself.
+              status === 'done'
+                ? `Removed ${count} thing${count === 1 ? '' : 's'}:`
+                : `This file is carrying ${count} thing${count === 1 ? '' : 's'}:`}
+            emptyMessage="✓ Nothing identifying found in this file."
           />
-          <figcaption class="text-muted text-center text-[13px]">
-            {status === 'done' ? 'After' : 'Before'} cleaning, never uploaded
-          </figcaption>
-        </figure>
-      {/if}
-
-      <!-- The aside's panel from lg. Below that it drops out of the layout, so the list moves
-           above the picture and the buttons stay below it. -->
-      <div class="panel contents self-start lg:flex lg:flex-col">
-        <section class="panel -order-1 overflow-hidden lg:border-0" aria-label="File audit">
-          <!-- Hidden when the run removed nothing it found, which the re-read below says. -->
-          {#if listed.length > 0 || findings.length === 0}
+        {/if}
+        {#if status === 'done'}
+          {#if remaining.length > 0}
             <FindingsList
-              findings={listed}
-              removed={status === 'done'}
-              heading={(count) =>
-                // Past tense once the strip has run. Leaving it in the present tense
-                // put "this file is carrying 1 thing" directly under "verified clean",
-                // which reads as the tool contradicting itself.
-                status === 'done'
-                  ? `Removed ${count} thing${count === 1 ? '' : 's'}:`
-                  : `This file is carrying ${count} thing${count === 1 ? '' : 's'}:`}
-              emptyMessage="✓ Nothing identifying found in this file."
+              findings={remaining}
+              remaining
+              heading={(count) => `${count} thing${count === 1 ? '' : 's'} could not be removed:`}
+              emptyMessage=""
             />
           {/if}
-          {#if status === 'done'}
-            {#if remaining.length > 0}
-              <FindingsList
-                findings={remaining}
-                remaining
-                heading={(count) => `${count} thing${count === 1 ? '' : 's'} could not be removed:`}
-                emptyMessage=""
-              />
-            {/if}
-            {#if remaining.length === 0 || notes.length > 0}
-              <div class="flex flex-col gap-3 px-4 py-3">
-                {#if remaining.length === 0}
-                  <p class="text-clean text-sm font-bold">
-                    Verified clean. We re-read the finished file and found nothing.
-                  </p>
-                {/if}
-                {#each notes as note (note.id)}
-                  <p class="text-[13px]"><b class="text-kept">{note.title}:</b> {note.detail}</p>
-                {/each}
-              </div>
-            {/if}
+          {#if remaining.length === 0 || notes.length > 0}
+            <div class="flex flex-col gap-3 px-4 py-3">
+              {#if remaining.length === 0}
+                <p class="text-clean text-sm font-bold">
+                  Verified clean. We re-read the finished file and found nothing.
+                </p>
+              {/if}
+              {#each notes as note (note.id)}
+                <p class="text-[13px]"><b class="text-kept">{note.title}:</b> {note.detail}</p>
+              {/each}
+            </div>
           {/if}
-        </section>
+        {/if}
+      {/snippet}
 
-        <div class="flex flex-col gap-3 lg:px-4 lg:pt-1 lg:pb-4">
-          {#if status === 'loaded'}
-            <button
-              type="button"
-              class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
-              onclick={clean}
-            >
-              {findings.length > 0 ? 'Remove all of it' : 'Clean it anyway'}
-            </button>
-          {:else if status === 'done'}
-            <button
-              type="button"
-              class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
-              onclick={save}>Download the clean file</button
-            >
-            <p class="text-muted text-center text-[13px]">
-              Want it smaller too? <a
-                href="/image-compress"
-                class="text-ink underline underline-offset-4"
-                ><span class="link-text">Compress an image</span></a
-              > re-encodes it in your browser.
-            </p>
-          {/if}
-        </div>
-      </div>
-    </div>
+      {#snippet actions()}
+        {#if status === 'loaded'}
+          <button
+            type="button"
+            class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
+            onclick={clean}
+          >
+            {findings.length > 0 ? 'Remove all of it' : 'Clean it anyway'}
+          </button>
+        {:else if status === 'done'}
+          <button
+            type="button"
+            class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
+            onclick={save}>Download the clean file</button
+          >
+          <p class="text-muted text-center text-[13px]">
+            Want it smaller too? <a
+              href="/image-compress"
+              class="text-ink underline underline-offset-4"
+              ><span class="link-text">Compress an image</span></a
+            > re-encodes it in your browser.
+          </p>
+        {/if}
+      {/snippet}
+    </PhotoWorkArea>
   {/if}
 </div>
