@@ -9,17 +9,22 @@
     emptyMessage: string;
     /** The findings were taken out of the file: values show as bars, not marks. */
     removed?: boolean;
+    /** The re-read still found these in the finished file, so the heading takes the high colour. */
+    remaining?: boolean;
   }
 
-  const { findings, heading, emptyMessage, removed = false }: Props = $props();
+  const { findings, heading, emptyMessage, removed = false, remaining = false }: Props = $props();
 </script>
 
 {#if findings.length > 0}
-  <h2 class="text-sm font-semibold">{heading(findings.length)}</h2>
-  <ul class="mt-2 text-[13px]">
+  <h2 class={['border-line border-b px-4 py-3 text-base font-extrabold', remaining && 'text-high']}>
+    {heading(findings.length)}
+  </h2>
+  <!-- The 1px gaps show the list's ground fill: a rule between rows, none above or below. -->
+  <ul class="bg-ground grid gap-px text-[13px]">
     {#each findings as f (f.id)}
       <li
-        class="border-ground grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t py-3"
+        class="bg-panel grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-4 py-3"
       >
         <span>{f.title}</span>
         <span
@@ -48,5 +53,5 @@
     {/each}
   </ul>
 {:else}
-  <p class="text-sm">{emptyMessage}</p>
+  <p class="px-4 py-3 text-sm">{emptyMessage}</p>
 {/if}

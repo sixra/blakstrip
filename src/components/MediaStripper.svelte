@@ -8,6 +8,7 @@
     verifyMedia,
     type MediaFormat,
   } from '@lib/media';
+  import { formatBytes } from '@lib/media/compress';
   import type { StripNote } from '@lib/media/types';
   import type { Finding } from '@lib/types';
   import { clearUnsaved, markUnsaved } from '@lib/unsaved';
@@ -19,7 +20,8 @@
   let status = $state<Status>('idle');
   let errorMsg = $state('');
   let fileName = $state('');
-  let format = $state<MediaFormat | undefined>();
+  let fileMeta = $state('');
+  let format: MediaFormat | undefined;
   let findings = $state.raw<Finding[]>([]);
   let notes = $state.raw<StripNote[]>([]);
   let remaining = $state.raw<Finding[]>([]);
@@ -61,6 +63,7 @@
     remaining = [];
     format = undefined;
     fileName = '';
+    fileMeta = '';
     status = 'idle';
     errorMsg = '';
     clearUnsaved('media-strip');
@@ -82,6 +85,7 @@
 
       original = bytes;
       fileName = file.name;
+      fileMeta = `${audit.format.toUpperCase()}, ${formatBytes(bytes.length)}`;
       format = audit.format;
       findings = audit.findings;
       originalUrl = URL.createObjectURL(new Blob([bytes], { type: mimeTypeFor(audit.format) }));
@@ -135,7 +139,7 @@
 
 <svelte:window onbeforeunload={releaseUrls} />
 
-<div class="mx-auto w-full max-w-3xl">
+<div class="flex flex-col gap-3">
   <p class="sr-only" role="status" aria-live="polite">{liveStatus}</p>
 
   {#if status === 'idle' || status === 'error'}
@@ -156,91 +160,96 @@
       }}
     />
   {:else}
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <span class="text-muted max-w-56 truncate text-sm">{fileName}</span>
-      <span class="bg-line text-muted rounded px-2 py-0.5 text-xs uppercase">{format}</span>
-      <button
-        type="button"
-        class="border-line hover:bg-line ml-auto rounded-lg border px-3 py-1.5 text-sm"
-        onclick={reset}>Open another</button
-      >
+    <div class="panel flex items-center gap-2 px-2 py-2">
+      <p class="min-w-0 flex-1 px-2 py-3 wrap-break-word">
+        <span class="font-mono text-sm font-bold">{fileName}</span>
+        <span class="text-muted ml-1 inline-block text-[13px]">{fileMeta}</span>
+      </p>
+      <button type="button" class="btn btn-secondary" onclick={reset}>Open another</button>
     </div>
 
-    <!-- Hidden when the run removed nothing it found, which the verification list below says. -->
-    {#if listed.length > 0 || findings.length === 0}
-      <section
-        class={`bg-panel mb-4 rounded-xl border p-4 ${findings.length > 0 && status !== 'done' ? 'border-medium' : 'border-line'}`}
-        aria-label="File audit"
-      >
-        <FindingsList
-          findings={listed}
-          removed={status === 'done'}
-          heading={(count) =>
-            // Past tense once the strip has run. Leaving it in the present tense
-            // put "this file is carrying 1 thing" directly under "verified clean",
-            // which reads as the tool contradicting itself.
-            status === 'done'
-              ? `Removed ${count} thing${count === 1 ? '' : 's'}:`
-              : `This file is carrying ${count} thing${count === 1 ? '' : 's'}:`}
-          emptyMessage="✓ Nothing identifying found in this file."
-        />
-      </section>
-    {/if}
-
-    {#if previewUrl}
-      <figure class="mb-4">
-        <img
-          src={previewUrl}
-          alt={status === 'done' ? 'The cleaned file' : 'The file you opened'}
-          class="max-h-96 w-full rounded-xl object-contain"
-        />
-        <figcaption class="text-muted mt-2 text-center text-xs">
-          {status === 'done' ? 'After cleaning' : 'Before cleaning'} · never uploaded
-        </figcaption>
-      </figure>
-    {/if}
-
-    {#if status === 'loaded'}
-      <button
-        type="button"
-        class="bg-redact text-on-action hover:bg-ink w-full rounded-xl px-4 py-3 font-medium"
-        onclick={clean}
-      >
-        {findings.length > 0 ? 'Remove all of it' : 'Clean it anyway'}
-      </button>
-    {:else if status === 'done'}
-      <section
-        class={`bg-panel mb-4 rounded-xl border p-4 ${remaining.length === 0 ? 'border-clean' : 'border-high'}`}
-        aria-label="Verification"
-      >
-        {#if remaining.length === 0}
-          <h2 class="text-clean text-sm font-semibold">
-            Verified clean. We re-read the finished file and found nothing.
-          </h2>
-        {:else}
-          <FindingsList
-            findings={remaining}
-            heading={(count) => `${count} thing${count === 1 ? '' : 's'} could not be removed:`}
-            emptyMessage=""
+    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_440px]">
+      {#if previewUrl}
+        <figure class="bg-well flex flex-col items-center gap-3 rounded-[10px] p-4">
+          <img
+            src={previewUrl}
+            alt={status === 'done' ? 'The cleaned file' : 'The file you opened'}
+            class="max-h-96 max-w-full rounded-[6px] lg:max-h-[560px]"
           />
-        {/if}
-        {#each notes as note (note.id)}
-          <p class="text-muted mt-2 text-xs">
-            <span class="font-medium">{note.title}:</span>
-            {note.detail}
-          </p>
-        {/each}
-      </section>
+          <figcaption class="text-muted text-center text-[13px]">
+            {status === 'done' ? 'After' : 'Before'} cleaning, never uploaded
+          </figcaption>
+        </figure>
+      {/if}
 
-      <button
-        type="button"
-        class="bg-redact text-on-action hover:bg-ink w-full rounded-xl px-4 py-3 font-medium"
-        onclick={save}>Download the clean file</button
-      >
+      <!-- The aside's panel from lg. Below that it drops out of the layout, so the list moves
+           above the picture and the buttons stay below it. -->
+      <div class="panel contents self-start lg:flex lg:flex-col">
+        <section class="panel -order-1 overflow-hidden lg:border-0" aria-label="File audit">
+          <!-- Hidden when the run removed nothing it found, which the re-read below says. -->
+          {#if listed.length > 0 || findings.length === 0}
+            <FindingsList
+              findings={listed}
+              removed={status === 'done'}
+              heading={(count) =>
+                // Past tense once the strip has run. Leaving it in the present tense
+                // put "this file is carrying 1 thing" directly under "verified clean",
+                // which reads as the tool contradicting itself.
+                status === 'done'
+                  ? `Removed ${count} thing${count === 1 ? '' : 's'}:`
+                  : `This file is carrying ${count} thing${count === 1 ? '' : 's'}:`}
+              emptyMessage="✓ Nothing identifying found in this file."
+            />
+          {/if}
+          {#if status === 'done'}
+            {#if remaining.length > 0}
+              <FindingsList
+                findings={remaining}
+                remaining
+                heading={(count) => `${count} thing${count === 1 ? '' : 's'} could not be removed:`}
+                emptyMessage=""
+              />
+            {/if}
+            {#if remaining.length === 0 || notes.length > 0}
+              <div class="flex flex-col gap-3 px-4 py-3">
+                {#if remaining.length === 0}
+                  <p class="text-clean text-sm font-bold">
+                    Verified clean. We re-read the finished file and found nothing.
+                  </p>
+                {/if}
+                {#each notes as note (note.id)}
+                  <p class="text-[13px]"><b class="text-kept">{note.title}:</b> {note.detail}</p>
+                {/each}
+              </div>
+            {/if}
+          {/if}
+        </section>
 
-      <p class="text-muted mt-4 text-center text-sm">
-        Want it smaller too? <a href="/image-compress">Compress an image</a> re-encodes it in your browser.
-      </p>
-    {/if}
+        <div class="flex flex-col gap-3 lg:px-4 lg:pt-1 lg:pb-4">
+          {#if status === 'loaded'}
+            <button
+              type="button"
+              class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
+              onclick={clean}
+            >
+              {findings.length > 0 ? 'Remove all of it' : 'Clean it anyway'}
+            </button>
+          {:else if status === 'done'}
+            <button
+              type="button"
+              class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
+              onclick={save}>Download the clean file</button
+            >
+            <p class="text-muted text-center text-[13px]">
+              Want it smaller too? <a
+                href="/image-compress"
+                class="text-ink underline underline-offset-4"
+                ><span class="link-text">Compress an image</span></a
+              > re-encodes it in your browser.
+            </p>
+          {/if}
+        </div>
+      </div>
+    </div>
   {/if}
 </div>

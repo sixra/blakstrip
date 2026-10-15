@@ -1,6 +1,7 @@
 ---
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import MediaStripCopy from '../components/MediaStripCopy.svelte';
 import MediaStripper from '../components/MediaStripper.svelte';
 import { toolFor, toolSchema } from '../config/tools';
 import Base from '../layouts/Base.astro';
@@ -9,60 +10,15 @@ import Base from '../layouts/Base.astro';
 // swap this page's metadata for the other tool's.
 const tool = toolFor(Astro.url.pathname);
 const jsonLd = JSON.stringify(toolSchema(tool)).replace(/</g, '\\u003c');
-
-// This page had no copy at all: it dropped you straight onto a drop zone with
-// nothing explaining what it would do or why the lossless part matters.
-const features = [
-  {
-    title: 'Your location, in the file',
-    body: 'A photo from a phone usually records exactly where it was taken, to a few metres, along with the camera, its serial number, and the second you pressed the shutter. None of that is visible when you look at the picture.',
-  },
-  {
-    title: 'The picture is untouched',
-    body: 'Removing metadata rewrites the container around your image, not the image itself. The pixels come out byte for byte identical, so nothing is re-compressed and no quality is lost.',
-  },
-  {
-    title: 'Smaller is a separate tool',
-    body: 'Stripping never re-encodes, so it cannot make the file smaller. If that is what you are after, the compressor does re-encode it, in your browser, and re-checks the result the same way this page does.',
-  },
-  {
-    title: 'Checked, not claimed',
-    body: 'After stripping, blakstrip re-reads the finished file from scratch and lists anything still in it. The clean verdict comes from reading the output, not from trusting the code that wrote it.',
-  },
-];
 ---
 
 <Base title={tool.title} description={tool.description}>
   <Header />
 
   <main id="main" class="flex flex-col gap-4 pt-4">
-    <div class="max-w-3xl">
-      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">
-        Your photo knows
-        <br />
-        where you <span class="bg-redact text-on-action px-2">live</span>.
-      </h1>
-      <p class="text-muted mt-5 text-lg">
-        See exactly what a picture is carrying about you, then take it out without touching the
-        image itself. Your photo never leaves your device.
-      </p>
-    </div>
-
-    <MediaStripper client:only="svelte" />
-
-    <section aria-labelledby="how">
-      <h2 id="how" class="text-2xl font-bold tracking-tight sm:text-3xl">
-        What this removes
-      </h2>
-      <div class="mt-6 grid gap-5 sm:grid-cols-2">
-        {features.map((feature) => (
-          <article class="border-line bg-panel rounded-2xl border p-6">
-            <h3 class="text-base font-semibold">{feature.title}</h3>
-            <p class="text-muted mt-2 text-sm">{feature.body}</p>
-          </article>
-        ))}
-      </div>
-    </section>
+    <MediaStripCopy>
+      <MediaStripper client:only="svelte" />
+    </MediaStripCopy>
   </main>
 
   <Footer />

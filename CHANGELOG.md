@@ -35,6 +35,11 @@ All notable changes to this project are documented in this file. The format is b
   "found". After "Remove all of it", each value becomes a black bar marked "removed", and anything
   the re-read still finds stays off that list. Sentences of our own, such as what a serial number
   gives away, are never marked.
+- **Remove image metadata**: the page is headed "Remove image metadata" instead of a slogan in white
+  on a black bar. An open photo gets a panel with its name, format and size, the picture fitted in a
+  grey well, and beside it on a wide screen a white panel that lists what the photo carries, removes
+  it and reports the re-read; on a phone the list comes first, then the photo, then the button.
+  "What this removes" runs four across on a wide screen.
 
 ## [2.2.0] - 2026-10-08
 
