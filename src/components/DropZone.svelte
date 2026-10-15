@@ -55,11 +55,9 @@
   }
 </script>
 
-<!-- The width lives here rather than in each tool's own container, so both drop
-     zones are the same size. The PDF tool works at max-w-6xl and the media tool
-     at max-w-3xl, which made one landing page's target twice the width of the
-     other's for no reason a user could see. A drop target gains nothing from
-     being wider than this. -->
+<!-- The width lives here rather than in each tool's container, so every drop zone
+     is the same size whether the tool spans the column (PDF) or stops at max-w-3xl
+     (the photo tools). A drop target gains nothing from being wider than this. -->
 <div class="mx-auto w-full max-w-3xl">
   <!-- A real button, so the visible text is the accessible name (WCAG 2.5.3) and
        Enter/Space come from the platform. The error lives outside it: `button` has

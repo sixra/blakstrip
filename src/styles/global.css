@@ -61,97 +61,121 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Install affordance: bold near-black text with a soft light sheen sweeping
-   through the letters (background-clip: text), like the language switcher. Falls
-   back to solid black; the reduced-motion block below keeps it static. */
-.install-shimmer-text {
-  color: var(--color-ink);
-}
-
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  @media (prefers-reduced-motion: no-preference) {
-    .install-shimmer-text {
-      /* The sheen stop stays above 4.5:1 on the page background: at #9a9a9a the
-         glyphs under the moving band dipped to 2.56:1 for part of every cycle. */
-      background-image: linear-gradient(
-        100deg,
-        var(--color-ink) 42%,
-        var(--color-muted) 50%,
-        var(--color-ink) 58%
-      );
-      background-size: 200% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: install-shimmer 3.2s ease-in-out infinite alternate;
+@layer base {
+  /* The header's bar runs the full width; it, main and the footer keep their content
+     in a centre column capped at 87rem (1392px: a 1440px window less two 24px gutters). */
+  body {
+    --gutter: 1rem;
+    display: grid;
+    grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, 87rem) minmax(var(--gutter), 1fr);
+    grid-template-rows: auto 1fr auto;
+    @variant lg {
+      --gutter: 1.5rem;
     }
   }
-}
 
-/* background-clip: text with a transparent colour is the classic pattern that
-   disappears in forced-colors mode, where the UA overrides colour but may drop
-   the background image. Fall back to a plain system colour. */
-@media (forced-colors: active) {
-  .install-shimmer-text {
-    background-image: none;
-    color: ButtonText;
-    animation: none;
+  body > * {
+    grid-column: 2;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 }
 
-@keyframes install-shimmer {
-  from {
-    background-position: 0% 0;
+/* The update toast, built at runtime by lib/update-toast.ts, keeps its own class
+   names and takes these looks by selector. */
+@layer components {
+  .btn,
+  .sw-toast-accept,
+  .sw-toast-dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
   }
-  to {
-    background-position: 100% 0;
+
+  .btn-main,
+  .sw-toast-accept {
+    border-color: var(--color-action);
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    &:hover {
+      border-color: var(--color-action-hover);
+      background-color: var(--color-action-hover);
+    }
   }
-}
 
-/* The service-worker update notice, built in JS by lib/update-toast.ts. Real CSS
-   rather than Tailwind utilities because the markup is created at runtime, so
-   there is no source for the class scanner to find the utilities in. */
-.sw-toast {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 50;
-  max-width: min(24rem, calc(100vw - 2rem));
-  border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  background: var(--color-panel);
-  padding: 1rem;
-  box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.15);
-}
+  .btn-secondary,
+  .sw-toast-dismiss {
+    border-color: var(--color-edge);
+    background-color: var(--color-panel);
+    color: var(--color-ink);
+    &:hover {
+      background-color: var(--color-inset);
+    }
+  }
 
-.sw-toast-message {
-  font-size: 0.875rem;
-  color: var(--color-ink);
-}
+  .panel,
+  .sw-toast {
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background-color: var(--color-panel);
+  }
 
-.sw-toast-actions {
-  margin-top: 0.75rem;
-  display: flex;
-  gap: 0.5rem;
-}
+  /* The words of a link, so the mark sits on them and not on an icon or the
+     padding that makes the link 44px tall. */
+  a:is(:hover, :focus-visible) .link-text {
+    background-color: var(--color-mark);
+    color: var(--color-ink);
+  }
 
-.sw-toast-accept,
-.sw-toast-dismiss {
-  cursor: pointer;
-  border-radius: 0.5rem;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
+  .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    color: var(--color-muted);
+    &[aria-current='page'] {
+      color: var(--color-ink);
+      font-weight: 700;
+      box-shadow: inset 0 -3px 0 var(--color-sun);
+    }
+  }
 
-.sw-toast-accept {
-  background: var(--color-redact);
-  color: var(--color-on-action);
-}
+  .sw-toast {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 50;
+    max-width: min(24rem, calc(100vw - 2rem));
+    padding: 1rem;
+  }
 
-.sw-toast-dismiss {
-  border: 1px solid var(--color-line);
-  color: var(--color-muted);
+  .sw-toast-message {
+    font-size: 0.875rem;
+  }
+
+  .sw-toast-actions {
+    margin-top: 0.75rem;
+    display: flex;
+    gap: 0.5rem;
+  }
 }
 
 /* File-picker prompt: say "click" on a mouse, "tap" on a touch screen. */

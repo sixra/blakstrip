@@ -21,6 +21,11 @@ All notable changes to this project are documented in this file. The format is b
   are served from blakstrip.com itself and kept for offline use, so loading a page still asks no
   other site for anything. Names with Central European or Turkish letters (ł, č, ğ) stay in the
   same typeface.
+- **Page frame**: the header is a white bar with the tool links beside the wordmark, and on a phone
+  the links take a row of their own so none is cut off. The tool you are on is bold over a yellow
+  line, Install app is a button instead of shimmering text, and links show a light yellow mark on
+  hover. Pages use the window's width up to 1392px, and every link and control shows the same dark
+  focus ring.
 
 ## [2.2.0] - 2026-10-08
 

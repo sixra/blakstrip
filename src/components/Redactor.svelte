@@ -458,7 +458,7 @@
   );
 </script>
 
-<div class="mx-auto w-full max-w-6xl">
+<div>
   <p class="sr-only" role="status" aria-live="polite">{liveStatus}</p>
   {#if status === 'idle' || status === 'error'}
     <DropZone
@@ -528,7 +528,7 @@
         placeholder="Find text to redact across all pages…"
         aria-label="Find text to redact"
         aria-describedby={hasTextLayer ? undefined : 'no-text-layer-help'}
-        class="border-edge bg-panel text-ink placeholder:text-muted focus:border-redact disabled:bg-line disabled:text-disabled w-full max-w-72 rounded-lg border px-3 py-1.5 text-sm focus:outline-none disabled:cursor-not-allowed"
+        class="border-edge bg-panel text-ink placeholder:text-muted disabled:bg-line disabled:text-disabled w-full max-w-72 rounded-lg border px-3 py-1.5 text-sm disabled:cursor-not-allowed"
       />
       <button
         class={btn}
@@ -580,7 +580,7 @@
           <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
           <div
             bind:this={overlayEl}
-            class="focus-visible:ring-redact absolute inset-0 cursor-crosshair touch-none focus-visible:ring-2 focus-visible:outline-none"
+            class="absolute inset-0 cursor-crosshair touch-none"
             data-page-ready={pageRendered}
             data-testid="redact-overlay"
             role="application"
@@ -612,7 +612,7 @@
           {/snippet}
           {#snippet deleteButton(r: RedactionRect)}
             <button
-              class="bg-redact text-on-action ring-redact pointer-events-auto absolute -top-3 -right-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+              class="bg-redact text-on-action pointer-events-auto absolute -top-3 -right-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
               onclick={(e) => {
                 e.stopPropagation();
                 deleteRect(r);

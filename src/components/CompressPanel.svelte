@@ -343,8 +343,9 @@
              focusable container that is mouse-only: axe flags it as
              scrollable-region-focusable, and a keyboard user simply cannot see
              most of the picture they are being asked to evaluate. -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div
-          class="border-line bg-line focus-visible:ring-redact max-h-96 overflow-auto rounded-xl border focus-visible:ring-2 focus-visible:outline-none"
+          class="border-line bg-line max-h-96 overflow-auto rounded-xl border"
           tabindex="0"
           role="group"
           aria-label={showOriginal

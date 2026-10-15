@@ -33,43 +33,39 @@ const features = [
 ---
 
 <Base title={tool.title} description={tool.description}>
-  <div class="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4">
-    <header class="pt-10 pb-6">
-      <Header />
-    </header>
+  <Header />
 
-    <main id="main" class="flex-1 py-6">
-      <div class="mb-8 max-w-3xl">
-        <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">
-          Your photo knows
-          <br />
-          where you <span class="bg-redact text-on-action px-2">live</span>.
-        </h1>
-        <p class="text-muted mt-5 text-lg">
-          See exactly what a picture is carrying about you, then take it out without touching the
-          image itself. Your photo never leaves your device.
-        </p>
+  <main id="main" class="flex flex-col gap-4 pt-4">
+    <div class="max-w-3xl">
+      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">
+        Your photo knows
+        <br />
+        where you <span class="bg-redact text-on-action px-2">live</span>.
+      </h1>
+      <p class="text-muted mt-5 text-lg">
+        See exactly what a picture is carrying about you, then take it out without touching the
+        image itself. Your photo never leaves your device.
+      </p>
+    </div>
+
+    <MediaStripper client:only="svelte" />
+
+    <section aria-labelledby="how">
+      <h2 id="how" class="text-2xl font-bold tracking-tight sm:text-3xl">
+        What this removes
+      </h2>
+      <div class="mt-6 grid gap-5 sm:grid-cols-2">
+        {features.map((feature) => (
+          <article class="border-line bg-panel rounded-2xl border p-6">
+            <h3 class="text-base font-semibold">{feature.title}</h3>
+            <p class="text-muted mt-2 text-sm">{feature.body}</p>
+          </article>
+        ))}
       </div>
+    </section>
+  </main>
 
-      <MediaStripper client:only="svelte" />
-
-      <section class="mt-24" aria-labelledby="how">
-        <h2 id="how" class="text-2xl font-bold tracking-tight sm:text-3xl">
-          What this removes
-        </h2>
-        <div class="mt-6 grid gap-5 sm:grid-cols-2">
-          {features.map((feature) => (
-            <article class="border-line bg-panel rounded-2xl border p-6">
-              <h3 class="text-base font-semibold">{feature.title}</h3>
-              <p class="text-muted mt-2 text-sm">{feature.body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    </main>
-
-    <Footer />
-  </div>
+  <Footer />
 
   <script type="application/ld+json" is:inline set:html={jsonLd} />
 </Base>

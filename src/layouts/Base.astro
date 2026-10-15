@@ -1,5 +1,6 @@
 ---
 import { Font } from 'astro:assets';
+import { pagePath } from '../lib/page-path';
 import '../styles/global.css';
 
 interface Props {
@@ -26,8 +27,7 @@ const {
   noindex = false,
 } = Astro.props;
 
-// build.format: 'file' means /foo.html serves at /foo, so strip the suffix for a stable canonical.
-const cleanPath = Astro.url.pathname.replace(/\/index\.html$/, '').replace(/\.html$/, '') || '/';
+const cleanPath = pagePath(Astro.url.pathname);
 // Only the home shows mono in its first viewport.
 const isHome = cleanPath === '/';
 const canonicalURL = new URL(cleanPath, Astro.site);
@@ -70,10 +70,10 @@ const ogImage = new URL('/og-image.png', Astro.site);
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
   </head>
-  <body class="bg-ground text-ink min-h-dvh font-sans antialiased">
+  <body class="bg-ground text-ink min-h-dvh font-sans text-[15px] antialiased">
     <a
       href="#main"
-      class="focus:bg-redact focus:text-on-action sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded focus:px-3 focus:py-2"
+      class="btn btn-main sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-3"
     >
       Skip to content
     </a>

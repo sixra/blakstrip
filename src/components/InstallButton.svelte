@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Quiet PWA install affordance. On Chromium it appears only once the browser
+  // The Install app button. On Chromium it appears only once the browser
   // fires `beforeinstallprompt` (the app is genuinely installable) and triggers
   // the native prompt. iOS Safari has no such event, so we offer a short "Add to
   // Home Screen" hint instead. Renders nothing when already installed or when
@@ -67,7 +67,7 @@
     };
   });
 
-  const btn = 'install-shimmer-text cursor-pointer text-sm font-semibold';
+  const btn = 'btn btn-secondary px-4 font-bold';
 </script>
 
 {#if deferred}
@@ -88,11 +88,11 @@
       <div
         id="ios-install-hint"
         role="note"
-        class="border-line bg-panel text-muted absolute top-full right-0 z-20 mt-2 w-60 rounded-lg border p-3 text-left text-xs shadow-lg"
+        class="panel text-muted absolute top-full right-0 z-20 mt-2 w-60 p-3 text-left text-sm"
       >
         On iPhone or iPad, tap the Share button, then
-        <strong class="text-ink font-semibold">Add to Home Screen</strong>. blakstrip then opens
-        like an app and works offline.
+        <strong class="text-ink font-bold">Add to Home Screen</strong>. blakstrip then opens like an
+        app and works offline.
       </div>
     {/if}
   </div>
