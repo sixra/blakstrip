@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+/* Tailwind makes a rule for every word in the repo that names a utility, comments and page copy
+   included, and every page inlines the result. No class uses these words; take one out of this
+   list before using it as a class. */
+@source not
+  inline(
+    'collapse container filter fixed grow hidden inline invisible outline resize shrink static table transform visible'
+  );
+
 /* Design tokens, named by job.
  *
  * `redact` is the pure black of a redaction bar. `action` is the charcoal meant for
