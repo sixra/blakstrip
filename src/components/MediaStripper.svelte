@@ -1,6 +1,13 @@
 <script lang="ts">
   import { downloadBytes } from '@lib/download';
-  import { inspectMedia, mimeTypeFor, stripMedia, verifyMedia, type MediaFormat } from '@lib/media';
+  import {
+    inspectMedia,
+    mimeTypeFor,
+    removedFindings,
+    stripMedia,
+    verifyMedia,
+    type MediaFormat,
+  } from '@lib/media';
   import type { StripNote } from '@lib/media/types';
   import type { Finding } from '@lib/types';
   import { clearUnsaved, markUnsaved } from '@lib/unsaved';
@@ -30,6 +37,8 @@
   let cleanedUrl = $state<string | undefined>();
 
   const previewUrl = $derived(cleanedUrl ?? originalUrl);
+
+  const listed = $derived(status === 'done' ? removedFindings(findings, remaining) : findings);
 
   function releaseUrls(): void {
     if (originalUrl) URL.revokeObjectURL(originalUrl);
@@ -157,22 +166,26 @@
       >
     </div>
 
-    <section
-      class={`bg-panel mb-4 rounded-xl border p-4 ${findings.length > 0 && status !== 'done' ? 'border-medium' : 'border-line'}`}
-      aria-label="File audit"
-    >
-      <FindingsList
-        {findings}
-        heading={(count) =>
-          // Past tense once the strip has run. Leaving it in the present tense
-          // put "this file is carrying 1 thing" directly under "verified clean",
-          // which reads as the tool contradicting itself.
-          status === 'done'
-            ? `Removed ${count} thing${count === 1 ? '' : 's'}:`
-            : `This file is carrying ${count} thing${count === 1 ? '' : 's'}:`}
-        emptyMessage="✓ Nothing identifying found in this file."
-      />
-    </section>
+    <!-- Hidden when the run removed nothing it found, which the verification list below says. -->
+    {#if listed.length > 0 || findings.length === 0}
+      <section
+        class={`bg-panel mb-4 rounded-xl border p-4 ${findings.length > 0 && status !== 'done' ? 'border-medium' : 'border-line'}`}
+        aria-label="File audit"
+      >
+        <FindingsList
+          findings={listed}
+          removed={status === 'done'}
+          heading={(count) =>
+            // Past tense once the strip has run. Leaving it in the present tense
+            // put "this file is carrying 1 thing" directly under "verified clean",
+            // which reads as the tool contradicting itself.
+            status === 'done'
+              ? `Removed ${count} thing${count === 1 ? '' : 's'}:`
+              : `This file is carrying ${count} thing${count === 1 ? '' : 's'}:`}
+          emptyMessage="✓ Nothing identifying found in this file."
+        />
+      </section>
+    {/if}
 
     {#if previewUrl}
       <figure class="mb-4">

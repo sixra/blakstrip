@@ -18,7 +18,7 @@ for (const path of ['/', ...TOOLS.map((tool) => tool.href), '/404']) {
 
 test('no accessibility violations with a document loaded', async ({ page }) => {
   // Scans the state the empty-page checks miss: the role="application" overlay,
-  // the audit panel (screen-reader severity text), the toolbar and thumbnails.
+  // the audit panel, the toolbar and thumbnails.
   const redactor = new RedactorPage(page);
   await redactor.goto();
   await redactor.uploadTextFixture();
@@ -27,8 +27,8 @@ test('no accessibility violations with a document loaded', async ({ page }) => {
 });
 
 test('no accessibility violations with a photo stripped', async ({ page }) => {
-  // The state the empty-page scan misses: the findings list with its
-  // screen-reader severity text, the verification verdict, and the preview.
+  // The state the empty-page scan misses: the findings list with its removed
+  // values as bars, the verification verdict, and the preview.
   await page.goto('/media-strip');
   await page.locator('input[type=file]').setInputFiles(SAMPLE_PHOTO);
   await page.getByRole('button', { name: /Remove all of it|Clean it anyway/ }).click();

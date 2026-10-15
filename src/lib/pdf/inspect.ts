@@ -106,6 +106,7 @@ export async function inspectStructure(bytes: Uint8Array): Promise<Finding[]> {
         category: 'metadata',
         title: `${key} metadata`,
         detail: value,
+        value,
       });
     }
   }
@@ -118,14 +119,16 @@ export async function inspectStructure(bytes: Uint8Array): Promise<Finding[]> {
     Created: doc.getCreationDate(),
     Modified: doc.getModificationDate(),
   };
-  for (const [key, value] of Object.entries(dates)) {
-    if (value) {
+  for (const [key, date] of Object.entries(dates)) {
+    if (date) {
+      const value = date.toISOString();
       findings.push({
         id: `date-${key}`,
         severity: 'medium',
         category: 'metadata',
         title: `${key} date`,
-        detail: value.toISOString(),
+        detail: value,
+        value,
       });
     }
   }

@@ -70,11 +70,10 @@ const findingCard = (sample: string, findings: Finding[]): Card => ({
   meta: `${sample} · ${findings.length} found`,
   rows: findings.slice(0, MAX_ROWS).map((finding) => ({
     dot: finding.severity === 'high' ? 'bg-high' : 'bg-medium',
-    // The dot carries severity to the eye and nothing carried it otherwise. Same
-    // wording FindingsList.svelte uses for the same data on the tool pages.
+    // The dot is aria-hidden, so this is how a screen reader hears the severity.
     note: finding.severity === 'high' ? 'High severity: ' : 'Medium severity: ',
     label: finding.title,
-    detail: finding.detail,
+    detail: finding.value ?? finding.detail,
   })),
   more: Math.max(0, findings.length - MAX_ROWS),
 });

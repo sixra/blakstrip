@@ -1,6 +1,7 @@
 import { PDFDict, PDFDocument, PDFName, PDFStream, PDFString, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { outputContains } from '../../../tests/support/pdfbytes';
+import { inspectStructure } from './inspect';
 import { garbageCollect, stripAll } from './metadata';
 
 async function countAnnots(bytes: Uint8Array): Promise<number> {
@@ -60,6 +61,18 @@ describe('stripAll', () => {
     expect(out.getTitle() ?? '').toBe('');
     expect(out.getCreationDate()).toBeUndefined();
     expect(out.getModificationDate()).toBeUndefined();
+  });
+
+  it('leaves none of the values the audit read from the file', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([612, 792]);
+    doc.setAuthor('Jane Author');
+    doc.setTitle('Quarterly Report');
+    const valuesIn = async (): Promise<(string | undefined)[]> =>
+      (await inspectStructure(await doc.save())).map((f) => f.value).filter(Boolean);
+    expect(await valuesIn()).toEqual(expect.arrayContaining(['Jane Author', 'Quarterly Report']));
+    stripAll(doc);
+    expect(await valuesIn()).toEqual([]);
   });
 
   it('removes embedded attachments and JavaScript from a loaded document', async () => {

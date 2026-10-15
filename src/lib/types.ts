@@ -33,6 +33,8 @@ export interface Finding {
   category: FindingCategory;
   /** Short, human title, e.g. "Author metadata". */
   title: string;
-  /** Specifics, e.g. the actual value or a count. */
+  /** Specifics, e.g. a count, or the same text as `value`. */
   detail: string;
+  /** The literal text read from the file, when there is one, e.g. the author's name. */
+  value?: string;
 }

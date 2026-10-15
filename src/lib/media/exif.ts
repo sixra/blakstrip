@@ -242,12 +242,14 @@ export function exifFindings(summary: ExifSummary): Finding[] {
   const findings: Finding[] = [];
 
   if (summary.gps) {
+    const location = `${coord(summary.gps.lat)}, ${coord(summary.gps.lon)}`;
     findings.push({
       id: 'exif-gps',
       severity: 'high',
       category: 'gps',
       title: 'Location where this photo was taken',
-      detail: `${coord(summary.gps.lat)}, ${coord(summary.gps.lon)}`,
+      detail: location,
+      value: location,
     });
   }
 
@@ -269,6 +271,7 @@ export function exifFindings(summary: ExifSummary): Finding[] {
       category: 'exif',
       title: 'Camera or phone used',
       detail: device,
+      value: device,
     });
   }
 
@@ -278,7 +281,8 @@ export function exifFindings(summary: ExifSummary): Finding[] {
       severity: 'high',
       category: 'exif',
       title: 'Camera serial number',
-      detail: `${summary.serials.join(', ')}. Ties every photo from this device together.`,
+      detail: 'Ties every photo from this device together.',
+      value: summary.serials.join(', '),
     });
   }
 
@@ -289,6 +293,7 @@ export function exifFindings(summary: ExifSummary): Finding[] {
       category: 'exif',
       title: 'When this photo was taken',
       detail: summary.timestamp,
+      value: summary.timestamp,
     });
   }
 
@@ -299,6 +304,7 @@ export function exifFindings(summary: ExifSummary): Finding[] {
       category: 'exif',
       title: 'Software that last wrote this file',
       detail: summary.software,
+      value: summary.software,
     });
   }
 

@@ -148,3 +148,11 @@ export function verifyMedia(bytes: Uint8Array): MediaVerifyReport {
   const remaining = inspectMedia(bytes).findings;
   return { clean: remaining.length === 0, remaining };
 }
+
+/**
+ * The findings of the first audit that the re-read no longer sees. Matched by title, not id:
+ * some ids carry a byte offset, which moves once the strip drops what came before it.
+ */
+export function removedFindings(before: Finding[], remaining: Finding[]): Finding[] {
+  return before.filter((f) => !remaining.some((r) => r.title === f.title));
+}

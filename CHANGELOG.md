@@ -30,6 +30,11 @@ All notable changes to this project are documented in this file. The format is b
   and one dark button named for what it takes: "Choose a PDF file", "Choose a photo", "Choose a
   picture". The box turns grey with a dark edge while a file is over it. Only the button opens the
   file picker; a file dropped anywhere on the box still opens.
+- **Findings**: Redact a PDF and Remove image metadata list what a file is carrying the same way:
+  each finding's severity as a word, then the text read from the file on a light yellow mark with
+  "found". After "Remove all of it", each value becomes a black bar marked "removed", and anything
+  the re-read still finds stays off that list. Sentences of our own, such as what a serial number
+  gives away, are never marked.
 
 ## [2.2.0] - 2026-10-08
 

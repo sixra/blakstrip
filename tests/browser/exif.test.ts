@@ -145,6 +145,48 @@ describe('the Exif sub-IFD', () => {
   });
 });
 
+describe('the value a finding carries', () => {
+  it('carries the location, device, timestamp and software as the value', async () => {
+    const bytes = await makeJpeg({
+      exif: {
+        make: 'ACME',
+        model: 'Pixelbird 9',
+        software: 'Cam 4.2',
+        dateTime: '2024:06:11 14:02:37',
+        gps: { lat: 51.5, lon: -0.12 },
+      },
+    });
+
+    const findings = inspectMedia(bytes).findings;
+    const value = (id: string): string | undefined => findings.find((f) => f.id === id)?.value;
+    expect(value('exif-gps')).toBe('51.50000, -0.12000');
+    expect(value('exif-device')).toBe('ACME Pixelbird 9');
+    expect(value('exif-timestamp')).toBe('2024:06:11 14:02:37');
+    expect(value('exif-software')).toBe('Cam 4.2');
+  });
+
+  it('gives the serial numbers as the value and only the sentence as the detail', async () => {
+    const bytes = await makeJpeg({
+      exif: { subIfd: { bodySerial: '042817336611', lensSerial: 'LNS-9931' } },
+    });
+
+    const serial = inspectMedia(bytes).findings.find((f) => f.id === 'exif-serial');
+    expect(serial?.value).toBe('042817336611, LNS-9931');
+    expect(serial?.detail).toBe('Ties every photo from this device together.');
+  });
+
+  it('gives no value to the preview image or the maker note', async () => {
+    const bytes = await makeJpeg({ exif: { thumbnailBytes: 64, subIfd: { makerNote: true } } });
+
+    const findings = inspectMedia(bytes).findings;
+    for (const id of ['exif-thumbnail', 'exif-makernote']) {
+      const finding = findings.find((f) => f.id === id);
+      expect(finding, id).toBeDefined();
+      expect(finding?.value, id).toBeUndefined();
+    }
+  });
+});
+
 describe('malformed values', () => {
   it('treats a zero denominator as zero rather than failing the whole audit', async () => {
     const bytes = await makeJpeg({ exif: { gps: { lat: 51.5, lon: -0.12 } } });

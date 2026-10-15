@@ -30,7 +30,8 @@ export class RedactorPage {
   async drawBox(): Promise<void> {
     // The canvas is tall and can sit below the fold; raw mouse.move does not
     // auto-scroll, so bring the overlay's top into view and draw near it.
-    await this.overlay.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    // Instant, because the page scrolls smoothly and a long scroll outlasts stableOverlayBox.
+    await this.overlay.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     const box = await this.stableOverlayBox();
     const x = box.x + box.width * 0.25;
     // The fixture's first text line sits ~9% down the page; 12% lands the drag on
@@ -44,7 +45,7 @@ export class RedactorPage {
 
   /** Drag between two points given as fractions of the page; either may lie beyond it. */
   async dragAcross(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
-    await this.overlay.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await this.overlay.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     const box = await this.stableOverlayBox();
     await this.page.mouse.move(box.x + box.width * from.x, box.y + box.height * from.y);
     await this.page.mouse.down();

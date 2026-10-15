@@ -52,6 +52,15 @@ describe('inspectStructure', () => {
     expect(categories.has('structure')).toBe(true); // /PieceInfo page-piece data
   });
 
+  it('gives no value to a finding it describes in its own words', async () => {
+    const findings = await inspectStructure(await (await loadedDocWithEverything()).save());
+    const ownWords = findings.filter((f) => !/^(meta|date)-/.test(f.id));
+    expect(ownWords.map((f) => f.id)).toEqual(
+      expect.arrayContaining(['xmp', 'annots', 'attachments', 'javascript', 'pieceinfo'])
+    );
+    for (const finding of ownWords) expect(finding.value, finding.id).toBeUndefined();
+  });
+
   it('reports nothing once stripAll has run (audit ↔ strip consistency)', async () => {
     const doc = await loadedDocWithEverything();
     stripAll(doc);
@@ -170,14 +179,33 @@ describe('inspectStructure', () => {
     expect(findings.some((f) => f.id === 'meta-Author')).toBe(true);
   });
 
+  it('carries each Info string it read as the finding value', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([612, 792]);
+    doc.setTitle('Quarterly Report');
+    doc.setAuthor('Jane Author');
+    doc.setSubject('Confidential');
+    doc.setKeywords(['confidential', 'internal']);
+    doc.setProducer('blakstrip-fixture');
+    doc.setCreator('Report Writer 2');
+    const findings = await inspectStructure(await doc.save());
+    const value = (id: string): string | undefined => findings.find((f) => f.id === id)?.value;
+    expect(value('meta-Title')).toBe('Quarterly Report');
+    expect(value('meta-Author')).toBe('Jane Author');
+    expect(value('meta-Subject')).toBe('Confidential');
+    expect(value('meta-Keywords')).toBe('confidential internal');
+    expect(value('meta-Producer')).toBe('blakstrip-fixture');
+    expect(value('meta-Creator')).toBe('Report Writer 2');
+  });
+
   it('reports creation and modification dates, and drops them after stripAll', async () => {
     const doc = await PDFDocument.create();
     doc.addPage([612, 792]);
     doc.setCreationDate(new Date('2020-01-02T03:04:05Z'));
     doc.setModificationDate(new Date('2021-06-07T08:09:10Z'));
     const before = await inspectStructure(await doc.save());
-    expect(before.some((f) => f.id === 'date-Created')).toBe(true);
-    expect(before.some((f) => f.id === 'date-Modified')).toBe(true);
+    expect(before.find((f) => f.id === 'date-Created')?.value).toBe('2020-01-02T03:04:05.000Z');
+    expect(before.find((f) => f.id === 'date-Modified')?.value).toBe('2021-06-07T08:09:10.000Z');
 
     stripAll(doc);
     const after = await inspectStructure(await doc.save());

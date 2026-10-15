@@ -4,6 +4,7 @@ import {
   inspectMedia,
   isAnimated,
   mimeTypeFor,
+  removedFindings,
   stripMedia,
   SUPPORTED_FORMATS,
   UnsupportedFormatError,
@@ -114,6 +115,21 @@ describe('audit, strip, verify across every format', () => {
     const bytes = await makePng();
     const truncated = bytes.subarray(0, 40);
     expect(() => inspectMedia(truncated)).toThrow(MalformedFileError);
+  });
+
+  it('leaves a finding the re-read still sees off the removed list, though its offset moved', async () => {
+    const before = inspectMedia(
+      await makePng({ text: { Author: 'Jane' }, time: true, unknownChunk: true })
+    ).findings;
+    // The output as a strip that wrongly kept the unknown chunk would write it.
+    const remaining = inspectMedia(await makePng({ unknownChunk: true })).findings;
+    const leftover = before.find((f) => f.title === remaining[0]?.title);
+    expect(remaining[0]?.id).not.toBe(leftover?.id);
+
+    expect(removedFindings(before, remaining).map((f) => f.title)).toEqual([
+      'Text: Author',
+      'Last modification time',
+    ]);
   });
 });
 
