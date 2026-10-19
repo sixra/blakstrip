@@ -5,6 +5,8 @@
     findings: Finding[];
     /** Heading text when there is something to show. Receives the count. */
     heading: (count: number) => string;
+    /** Muted words at the end of the heading row. */
+    note?: string;
     /** Shown instead of the list when nothing was found. */
     emptyMessage: string;
     /** The findings were taken out of the file: values show as bars, not marks. */
@@ -13,13 +15,27 @@
     remaining?: boolean;
   }
 
-  const { findings, heading, emptyMessage, removed = false, remaining = false }: Props = $props();
+  const {
+    findings,
+    heading,
+    note,
+    emptyMessage,
+    removed = false,
+    remaining = false,
+  }: Props = $props();
 </script>
 
 {#if findings.length > 0}
-  <h2 class={['border-line border-b px-4 py-3 text-base font-extrabold', remaining && 'text-high']}>
-    {heading(findings.length)}
-  </h2>
+  <div
+    class="border-line flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b px-4 py-3"
+  >
+    <h2 class={['text-base font-extrabold', remaining && 'text-high']}>
+      {heading(findings.length)}
+    </h2>
+    {#if note}
+      <span class="text-muted text-[13px]">{note}</span>
+    {/if}
+  </div>
   <!-- The 1px gaps show the list's ground fill: a rule between rows, none above or below. -->
   <ul class="bg-ground grid gap-px text-[13px]">
     {#each findings as f (f.id)}

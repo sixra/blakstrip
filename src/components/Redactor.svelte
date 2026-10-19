@@ -3,6 +3,7 @@
   import { onDestroy, type Snippet } from 'svelte';
   import { downloadBytes } from '@lib/download';
   import { canRedo, canUndo, commit as commitHistory, initHistory, redo, undo } from '@lib/history';
+  import { formatBytes } from '@lib/media/compress';
   import { redactedFileName } from '@lib/pdf/download';
   import { loadPdf, renderPageToCanvas, renderPageToImageCanvas } from '@lib/pdf/render';
   import { collectRedactedText, searchDocumentRects } from '@lib/pdf/textlayer';
@@ -18,6 +19,7 @@
   let status = $state<Status>('idle');
   let errorMsg = $state('');
   let fileName = $state('');
+  let fileSize = $state(0);
   let pageCount = $state(0);
   let currentPage = $state(1);
   let thumbs = $state<{ page: number; url: string }[]>([]);
@@ -143,6 +145,7 @@
       doc = await loadPdf(buf);
       pageCount = doc.numPages;
       fileName = file.name;
+      fileSize = file.size;
       currentPage = 1;
       status = 'ready';
       // A document is open, so a reload would lose it along with any boxes drawn
@@ -427,13 +430,19 @@
     clearTransientState();
     status = 'idle';
     fileName = '';
+    fileSize = 0;
     pageCount = 0;
     currentPage = 1;
     clearUnsaved('pdf-redact');
   }
 
-  const btn =
-    'rounded-lg border border-line px-3 py-1.5 text-sm text-ink transition hover:border-edge disabled:cursor-not-allowed disabled:opacity-40';
+  const matchSummary = $derived(
+    noMatches
+      ? 'No matches found.'
+      : searchMatches.length > 0
+        ? `${searchMatches.length} ${searchMatches.length === 1 ? 'match' : 'matches'} found.`
+        : ''
+  );
 
   // Everything here happens asynchronously and is otherwise announced only by a
   // button label changing, which screen readers report unreliably. The region is
@@ -446,19 +455,17 @@
         ? `Exporting redacted PDF, ${exportStep}.`
         : searching
           ? 'Searching.'
-          : noMatches
-            ? 'No matches found.'
-            : searchMatches.length > 0
-              ? `${searchMatches.length} matches found.`
-              : kbAuthoring && preview
-                ? `Redaction box at ${Math.round(preview.x * 100)} percent from left, ${Math.round(preview.y * 100)} percent from top, ${Math.round(preview.w * 100)} by ${Math.round(preview.h * 100)} percent.`
-                : auditReport
-                  ? `Document ready, ${pageCount} pages, ${auditReport.findings.length} hidden items found.`
-                  : ''
+          : matchSummary
+            ? matchSummary
+            : kbAuthoring && preview
+              ? `Redaction box at ${Math.round(preview.x * 100)} percent from left, ${Math.round(preview.y * 100)} percent from top, ${Math.round(preview.w * 100)} by ${Math.round(preview.h * 100)} percent.`
+              : auditReport
+                ? `Document ready, ${pageCount} pages, ${auditReport.findings.length} hidden items found.`
+                : ''
   );
 </script>
 
-<div>
+<div class="flex flex-col gap-3">
   <p class="sr-only" role="status" aria-live="polite">{liveStatus}</p>
   {#if status === 'idle' || status === 'error'}
     <DropZone
@@ -478,43 +485,17 @@
         errorMsg = reason;
       }}
     />
-  {:else}
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <span class="text-muted max-w-56 truncate text-sm">{fileName}</span>
-      <span class="text-muted text-xs">{rects.length} redaction{rects.length === 1 ? '' : 's'}</span
-      >
-      <div class="ml-auto flex items-center gap-2">
-        <button class={btn} onclick={() => (history = undo(history))} disabled={!canUndo(history)}
-          >Undo</button
+  {:else if status === 'ready'}
+    <div class="panel flex flex-wrap items-center gap-x-3 gap-y-2 p-2">
+      <p class="min-w-0 px-2 py-3 wrap-break-word">
+        <span class="font-mono text-sm font-bold">{fileName}</span>
+        <span class="text-muted ml-1 inline-block text-[13px]"
+          >{pageCount} page{pageCount === 1 ? '' : 's'}, {formatBytes(fileSize)}</span
         >
-        <button class={btn} onclick={() => (history = redo(history))} disabled={!canRedo(history)}
-          >Redo</button
-        >
-        <button
-          class="bg-redact text-on-action rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-          onclick={exportPdf}
-          disabled={exporting}
-          >{exporting
-            ? `Exporting… ${exportStep}`
-            : rects.length === 0
-              ? 'Strip metadata'
-              : 'Export'}</button
-        >
-        <button class={btn} onclick={reset}>New file</button>
-      </div>
-    </div>
-
-    {#if errorMsg}
-      <p
-        class="border-high/40 bg-panel text-high mb-4 rounded-lg border px-3 py-2 text-sm"
-        role="alert"
-      >
-        {errorMsg}
       </p>
-    {/if}
-
-    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <label for="redact-search" class="sr-only">Find text to redact</label>
       <input
+        id="redact-search"
         bind:value={searchTerm}
         oninput={clearSearch}
         onkeydown={(e) => {
@@ -526,12 +507,12 @@
         type="search"
         disabled={!hasTextLayer}
         placeholder="Find text to redact across all pages…"
-        aria-label="Find text to redact"
         aria-describedby={hasTextLayer ? undefined : 'no-text-layer-help'}
-        class="border-edge bg-panel text-ink placeholder:text-muted disabled:bg-line disabled:text-disabled w-full max-w-72 rounded-lg border px-3 py-1.5 text-sm disabled:cursor-not-allowed"
+        class="field max-w-[340px] min-w-0 flex-[1_1_220px]"
       />
       <button
-        class={btn}
+        type="button"
+        class="btn btn-secondary font-bold"
         onclick={runSearch}
         disabled={searching || searchTerm.trim().length === 0 || !hasTextLayer}
       >
@@ -539,110 +520,177 @@
       </button>
       {#if searchMatches.length > 0}
         <button
-          class="bg-sun text-ink rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90"
+          type="button"
+          class="btn border-sun bg-sun hover:border-sun-hover hover:bg-sun-hover font-bold"
           onclick={redactAllMatches}>Redact all {searchMatches.length}</button
         >
-      {:else if noMatches}
-        <span class="text-muted text-xs">No matches</span>
       {/if}
-      <button
-        class={`${btn} ml-auto`}
-        onclick={applyToAllPages}
-        disabled={pageRects.length === 0}
-        title="Copy this page's redaction boxes onto every page (repeating headers/footers)"
-        >Apply page to all</button
-      >
+      {#if matchSummary}
+        <p class="text-muted text-[13px]">{matchSummary}</p>
+      {/if}
+      <div class="grid w-full grid-cols-2 gap-2 md:ml-auto md:flex md:w-auto">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          onclick={() => (history = undo(history))}
+          disabled={!canUndo(history)}>Undo</button
+        >
+        <button
+          type="button"
+          class="btn btn-secondary"
+          onclick={() => (history = redo(history))}
+          disabled={!canRedo(history)}>Redo</button
+        >
+        <button
+          type="button"
+          class="btn btn-secondary"
+          onclick={applyToAllPages}
+          disabled={pageRects.length === 0}
+          title="Copy this page's redaction boxes onto every page (repeating headers/footers)"
+          >Apply page to all</button
+        >
+        <button type="button" class="btn btn-secondary" onclick={reset}>New file</button>
+      </div>
       {#if auditReport && !hasTextLayer}
-        <p id="no-text-layer-help" class="text-medium basis-full text-xs">
-          This file has no text layer, so search can't find words. Draw boxes to redact instead.
+        <p id="no-text-layer-help" class="basis-full px-2 pb-2 text-[13px]">
+          <b class="text-medium">This file has no text layer, so search can't find words.</b> Draw boxes
+          to redact instead.
         </p>
       {/if}
     </div>
 
-    {#if auditReport}
-      <AuditPanel report={auditReport} />
-    {:else if auditFailed}
-      <p class="border-medium bg-panel text-medium mb-4 rounded-xl border p-4 text-sm" role="alert">
-        Couldn't inspect this file for hidden data, so nothing is listed above. That is not a clean
-        bill of health: treat it as unknown, and read the verify dialog carefully before you
-        download.
-      </p>
-    {/if}
-
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-[130px_1fr]">
+    <div
+      class="grid gap-3 md:grid-cols-[108px_minmax(0,1fr)] xl:grid-cols-[108px_minmax(0,1fr)_440px]"
+    >
       <PageThumbs {thumbs} {currentPage} onSelect={goTo} />
 
-      <div bind:this={viewerEl}>
-        <div class="relative inline-block">
-          <canvas bind:this={pageCanvas} class="ring-line block max-w-full rounded shadow-md ring-1"
-          ></canvas>
-          <!-- Intentional: role="application" drawing surface with a documented keyboard model (see #redact-kb-help). -->
-          <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-          <div
-            bind:this={overlayEl}
-            class="absolute inset-0 cursor-crosshair touch-none"
-            data-page-ready={pageRendered}
-            data-testid="redact-overlay"
-            role="application"
-            tabindex="0"
-            aria-label="Redaction area"
-            aria-describedby="redact-kb-help"
-            onpointerdown={onPointerDown}
-            onpointermove={onPointerMove}
-            onpointerup={onPointerUp}
-            onkeydown={onOverlayKey}
-          ></div>
-          <p id="redact-kb-help" class="sr-only">
-            Press Enter to start a redaction box, arrow keys to move it, Shift plus arrow keys to
-            resize it, Enter to place it, and Escape to cancel.
-          </p>
-          <!-- One positioned box, reused for committed rects, the drag preview, and
-               search-match previews; the only difference is the class and, for a
-               committed rect, the delete button rendered inside. -->
-          {#snippet posBox(r: RedactionRect, cls: string, inner?: Snippet<[RedactionRect]>)}
+      <div class="bg-well min-w-0 rounded-[10px] p-4">
+        <div bind:this={viewerEl} class="flex flex-col items-center gap-3">
+          <div class="relative inline-block">
+            <canvas
+              bind:this={pageCanvas}
+              class="ring-line block max-w-full rounded shadow-md ring-1"
+            ></canvas>
+            <!-- Intentional: role="application" drawing surface with a documented keyboard model (see #redact-kb-help). -->
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
             <div
-              class={cls}
-              style:left={`${r.x * 100}%`}
-              style:top={`${r.y * 100}%`}
-              style:width={`${r.w * 100}%`}
-              style:height={`${r.h * 100}%`}
-            >
-              {#if inner}{@render inner(r)}{/if}
+              bind:this={overlayEl}
+              class="absolute inset-0 cursor-crosshair touch-none"
+              data-page-ready={pageRendered}
+              data-testid="redact-overlay"
+              role="application"
+              tabindex="0"
+              aria-label="Redaction area"
+              aria-describedby="redact-kb-help"
+              onpointerdown={onPointerDown}
+              onpointermove={onPointerMove}
+              onpointerup={onPointerUp}
+              onkeydown={onOverlayKey}
+            ></div>
+            <p id="redact-kb-help" class="sr-only">
+              Press Enter to start a redaction box, arrow keys to move it, Shift plus arrow keys to
+              resize it, Enter to place it, and Escape to cancel.
+            </p>
+            <!-- One positioned box, reused for committed rects, the drag preview, and
+                 search-match previews; the only difference is the class and, for a
+                 committed rect, the delete button rendered inside. -->
+            {#snippet posBox(r: RedactionRect, cls: string, inner?: Snippet<[RedactionRect]>)}
+              <div
+                class={cls}
+                style:left={`${r.x * 100}%`}
+                style:top={`${r.y * 100}%`}
+                style:width={`${r.w * 100}%`}
+                style:height={`${r.h * 100}%`}
+              >
+                {#if inner}{@render inner(r)}{/if}
+              </div>
+            {/snippet}
+            {#snippet deleteButton(r: RedactionRect)}
+              <button
+                class="bg-redact text-on-action pointer-events-auto absolute -top-3 -right-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                onclick={(e) => {
+                  e.stopPropagation();
+                  deleteRect(r);
+                }}
+                aria-label="Remove redaction">×</button
+              >
+            {/snippet}
+            <div class="pointer-events-none absolute inset-0">
+              {#each pageRects as r (r)}
+                {@render posBox(r, 'group absolute bg-redact', deleteButton)}
+              {/each}
+              {#if preview}
+                {@render posBox(preview, 'absolute border-2 border-redact bg-redact/30')}
+              {/if}
+              {#each searchPreview as r, i (`s${i}`)}
+                {@render posBox(r, 'absolute border-2 border-medium bg-sun/25')}
+              {/each}
             </div>
-          {/snippet}
-          {#snippet deleteButton(r: RedactionRect)}
+          </div>
+
+          <div class="flex items-center gap-3 text-sm">
             <button
-              class="bg-redact text-on-action pointer-events-auto absolute -top-3 -right-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
-              onclick={(e) => {
-                e.stopPropagation();
-                deleteRect(r);
-              }}
-              aria-label="Remove redaction">×</button
+              type="button"
+              class="btn btn-secondary"
+              onclick={() => goTo(currentPage - 1)}
+              disabled={currentPage <= 1}>Prev</button
             >
-          {/snippet}
-          <div class="pointer-events-none absolute inset-0">
-            {#each pageRects as r (r)}
-              {@render posBox(r, 'group absolute bg-redact', deleteButton)}
-            {/each}
-            {#if preview}
-              {@render posBox(preview, 'absolute border-2 border-redact bg-redact/30')}
-            {/if}
-            {#each searchPreview as r, i (`s${i}`)}
-              {@render posBox(r, 'absolute border-2 border-medium bg-sun/25')}
-            {/each}
+            <span class="font-mono">Page {currentPage} / {pageCount}</span>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick={() => goTo(currentPage + 1)}
+              disabled={currentPage >= pageCount}>Next</button
+            >
           </div>
         </div>
+      </div>
 
-        <div class="text-muted mt-3 flex items-center justify-center gap-3 text-sm">
-          <button class={btn} onclick={() => goTo(currentPage - 1)} disabled={currentPage <= 1}
-            >Prev</button
-          >
-          <span>Page {currentPage} / {pageCount}</span>
+      <div class="panel col-span-full self-start overflow-hidden xl:col-span-1">
+        {#if auditReport}
+          <AuditPanel report={auditReport} />
+        {:else if auditFailed}
+          <p class="px-4 py-3 text-sm" role="alert">
+            <b class="text-medium"
+              >Couldn't inspect this file for hidden data, so nothing is listed above.</b
+            > That is not a clean bill of health: treat it as unknown, and read the verify dialog carefully
+            before you download.
+          </p>
+        {/if}
+        {#if pageRects.length > 0 || searchMatches.length > 0}
+          <div class="flex flex-col gap-2 px-4 pt-4 text-[13px]">
+            {#if pageRects.length > 0}
+              <p class="flex items-center gap-3">
+                <span class="bg-redact h-3 w-6 shrink-0" aria-hidden="true"></span>
+                {pageRects.length}
+                {pageRects.length === 1 ? 'box' : 'boxes'} placed on page {currentPage}
+              </p>
+            {/if}
+            {#if searchMatches.length > 0}
+              <p class="flex items-center gap-3">
+                <span class="bg-mark h-3 w-6 shrink-0" aria-hidden="true"></span>
+                {searchMatches.length}
+                {searchMatches.length === 1 ? 'match' : 'matches'} for "{searchTerm.trim()}", not
+                applied yet
+              </p>
+            {/if}
+          </div>
+        {/if}
+        <div class="flex flex-col gap-2 p-4">
           <button
-            class={btn}
-            onclick={() => goTo(currentPage + 1)}
-            disabled={currentPage >= pageCount}>Next</button
+            type="button"
+            class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
+            onclick={exportPdf}
+            disabled={exporting}
+            aria-describedby="verify-help"
+            >{exporting ? `Exporting… ${exportStep}` : 'Verify before download'}</button
           >
+          <p id="verify-help" class="text-muted text-center text-[13px]">
+            Re-reads the output and lists anything still readable.
+          </p>
+          {#if errorMsg}
+            <p class="text-high text-sm font-bold" role="alert">{errorMsg}</p>
+          {/if}
         </div>
       </div>
     </div>

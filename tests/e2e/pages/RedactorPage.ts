@@ -23,7 +23,11 @@ export class RedactorPage {
     // Thumbnails are appended one at a time and re-lay-out the viewer, so waiting
     // on the page render alone leaves a later append free to shift the overlay
     // between measuring it and dragging on it. The fixture has two pages.
-    await expect(this.page.getByRole('img', { name: /^Page \d+$/ })).toHaveCount(2);
+    await expect(
+      this.page
+        .getByRole('navigation', { name: 'Pages' })
+        .getByRole('button', { name: /^Page \d+$/ })
+    ).toHaveCount(2);
   }
 
   /** Draw a redaction rectangle inside the rendered page. */
@@ -35,7 +39,7 @@ export class RedactorPage {
     const box = await this.stableOverlayBox();
     const x = box.x + box.width * 0.25;
     // The fixture's first text line sits ~9% down the page; 12% lands the drag on
-    // actual glyphs rather than the top margin, so "1 redaction" means something.
+    // actual glyphs rather than the top margin, so the redaction lands on text.
     const y = box.y + box.height * 0.12;
     await this.page.mouse.move(x, y);
     await this.page.mouse.down();
@@ -87,13 +91,17 @@ export class RedactorPage {
    * text, so a downstream assertion about that text means something.
    */
   async redactAllMatching(term: string): Promise<void> {
-    await this.page.getByRole('searchbox', { name: 'Find text to redact' }).fill(term);
-    await this.page.getByRole('button', { name: 'Find' }).click();
+    await this.search(term);
     await this.page.getByRole('button', { name: /^Redact all \d+$/ }).click();
   }
 
+  async search(term: string): Promise<void> {
+    await this.page.getByRole('searchbox', { name: 'Find text to redact' }).fill(term);
+    await this.page.getByRole('button', { name: 'Find' }).click();
+  }
+
   async export(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Export' }).click();
+    await this.page.getByRole('button', { name: 'Verify before download' }).click();
   }
 
   /** Confirm the verify dialog and return the bytes the browser actually saved. */

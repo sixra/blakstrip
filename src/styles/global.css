@@ -137,16 +137,6 @@ html {
     }
   }
 
-  /* :hover too, and after the rules above: the main button's :hover shares a selector with the
-     pressed toggle and counts its attribute, so it is as specific as this. */
-  .btn:disabled,
-  .btn:disabled:hover {
-    border-color: var(--color-ground);
-    background-color: var(--color-ground);
-    color: var(--color-disabled);
-    cursor: default;
-  }
-
   .field {
     min-height: 2.75rem;
     padding-inline: 0.75rem;
@@ -155,6 +145,21 @@ html {
     background-color: var(--color-panel);
     color: var(--color-ink);
     font-size: 0.875rem;
+    &::placeholder {
+      color: var(--color-muted);
+    }
+  }
+
+  /* :hover too, and after the rules above: the main button's :hover shares a selector with the
+     pressed toggle and counts its attribute, so it is as specific as this. */
+  .btn:disabled,
+  .btn:disabled:hover,
+  .field:disabled,
+  .field:disabled::placeholder {
+    border-color: var(--color-ground);
+    background-color: var(--color-ground);
+    color: var(--color-disabled);
+    cursor: default;
   }
 
   .panel,
@@ -164,9 +169,10 @@ html {
     background-color: var(--color-panel);
   }
 
-  /* The words of a link, so the mark sits on them and not on an icon or the
-     padding that makes the link 44px tall. */
-  a:is(:hover, :focus-visible) .link-text {
+  /* The words of a link or a page thumbnail, so the mark sits on them and not on an icon, the
+     page image or the padding that makes the link 44px tall. */
+  a:is(:hover, :focus-visible) .link-text,
+  button:hover .link-text {
     background-color: var(--color-mark);
     color: var(--color-ink);
   }

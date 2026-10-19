@@ -1,6 +1,7 @@
 ---
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import PdfRedactCopy from '../components/PdfRedactCopy.svelte';
 import Redactor from '../components/Redactor.svelte';
 import { toolFor, toolSchema } from '../config/tools';
 import Base from '../layouts/Base.astro';
@@ -9,62 +10,15 @@ import Base from '../layouts/Base.astro';
 // swap this page's metadata for the other tool's.
 const tool = toolFor(Astro.url.pathname);
 const jsonLd = JSON.stringify(toolSchema(tool)).replace(/</g, '\\u003c');
-
-// The pitch that used to be the whole landing page. It belongs with the tool it
-// describes: this page and the old home page were both titled "redact a PDF",
-// competing for one query, and a visitor had to click through marketing to reach
-// a drop zone that could have been the first thing they saw.
-const features = [
-  {
-    title: 'Removed, not covered',
-    body: "The parts you black out are erased from the page for good, not just hidden under a rectangle. There's nothing left to copy or recover.",
-  },
-  {
-    title: 'Stays on your device',
-    body: 'Your PDF is redacted right in your browser and never sent anywhere. You can check for yourself that nothing leaves your device, and it works offline too, with no account and no tracking.',
-  },
-  {
-    title: "Finds what's hidden",
-    body: "Before you start, blakstrip points out the hidden things in your file, like the author's name, comments, and attachments, and clears them out too.",
-  },
-  {
-    title: 'Proof, not promises',
-    body: "When you're done, blakstrip checks the finished file and shows you anything that could still be read, so you download knowing it's clean.",
-  },
-];
 ---
 
 <Base title={tool.title} description={tool.description}>
   <Header />
 
   <main id="main" class="flex flex-col gap-4 pt-4">
-    <div class="max-w-3xl">
-      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">
-        Redact a PDF.
-        <br />
-        Leave <span class="bg-redact text-on-action px-2">nothing</span> behind.
-      </h1>
-      <p class="text-muted mt-5 text-lg">
-        Remove sensitive text and hidden details from any PDF, permanently. Your file never leaves
-        your device.
-      </p>
-    </div>
-
-    <Redactor client:only="svelte" />
-
-    <section aria-labelledby="how">
-      <h2 id="how" class="text-2xl font-bold tracking-tight sm:text-3xl">
-        How it works
-      </h2>
-      <div class="mt-6 grid gap-5 sm:grid-cols-2">
-        {features.map((feature) => (
-          <article class="border-line bg-panel rounded-2xl border p-6">
-            <h3 class="text-base font-semibold">{feature.title}</h3>
-            <p class="text-muted mt-2 text-sm">{feature.body}</p>
-          </article>
-        ))}
-      </div>
-    </section>
+    <PdfRedactCopy>
+      <Redactor client:only="svelte" />
+    </PdfRedactCopy>
   </main>
 
   <Footer />

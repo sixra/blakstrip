@@ -115,7 +115,9 @@ test('redacting a PDF sends nothing anywhere', async ({ page, baseURL }) => {
 
   await page.goto('/pdf-redact');
   await page.locator('input[type=file]').setInputFiles(SECRETS_PDF);
-  await expect(page.getByRole('img', { name: /^Page \d+$/ })).toHaveCount(2);
+  await expect(
+    page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: /^Page \d+$/ })
+  ).toHaveCount(2);
 
   expect(describeRequests(watcher.requests)).toEqual([]);
   expect(watcher.violations).toEqual([]);

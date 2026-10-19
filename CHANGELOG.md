@@ -46,6 +46,13 @@ All notable changes to this project are documented in this file. The format is b
   either view and keeps its name. The presets are three rows with the pressed one dark, the saving
   is in bold instead of green, and the AVIF note is plain text because that file is not re-read.
   While a new compression runs, "Download the smaller file" and the last result's numbers turn grey.
+- **Redact a PDF**: the page is headed "Redact a PDF" instead of a two-line slogan. An open PDF gets
+  one panel with its name, page count and size, the search, a yellow "Redact all N" with the number
+  of matches found, then Undo, Redo, Apply page to all and New file, two by two on a phone. The page
+  thumbnails run beside the page (above it on a phone), the current one ringed in yellow. A white
+  panel, beside the page on a wide screen and under it otherwise, lists what the file is hiding,
+  counts the boxes placed on the page shown and the matches not yet applied, and offers "Verify
+  before download", which replaces "Export" and "Strip metadata".
 
 ## [2.2.0] - 2026-10-08
 

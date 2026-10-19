@@ -9,9 +9,10 @@
  */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { formatBytes, percentSaved, PRESETS } from '../../src/lib/media/compress';
 import { SAMPLE_PHOTO } from '../support/fixtures';
+import { holdRequests } from '../support/hold';
 
 /** What `tests/browser/hub-samples.test.ts` measured, as the hub reads it. */
 interface Measured {
@@ -42,17 +43,6 @@ async function openSample(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Download the smaller file' })).toBeVisible({
     timeout: 60_000,
   });
-}
-
-/** Holds every request for `url` until released, so the work waiting on it stays in progress. */
-async function holdRequests(context: BrowserContext, url: string): Promise<() => void> {
-  let release!: () => void;
-  const held = new Promise<void>((done) => (release = done));
-  await context.route(url, async (route) => {
-    await held;
-    await route.continue();
-  });
-  return release;
 }
 
 // The AVIF encoder, fetched the first time a compression asks for AVIF.

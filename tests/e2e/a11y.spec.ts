@@ -87,7 +87,7 @@ test('the verify dialog traps focus and restores it on close', async ({ page }) 
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Export' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Verify before download' })).toBeFocused();
 });
 
 test('no accessibility violations with the verify dialog open', async ({ page }) => {
