@@ -53,6 +53,15 @@ All notable changes to this project are documented in this file. The format is b
   panel, beside the page on a wide screen and under it otherwise, lists what the file is hiding,
   counts the boxes placed on the page shown and the matches not yet applied, and offers "Verify
   before download", which replaces "Export" and "Strip metadata".
+- **Redact a PDF, on the page**: black now means a redaction and nothing else. A search's matches
+  are marked in light yellow with their words still black on it, the page sits flat inside a thin
+  grey edge, and a redaction being drawn is a black outline instead of a grey fill.
+  Hovering a redaction, or reaching it with Tab, shows a white × button named Remove redaction just
+  above it, so it never covers what it removes. It can only be pressed while it shows, so a tap on a
+  touch screen never hits it unseen; Undo takes a redaction back there. The verify dialog states its
+  verdict in bold: green when the file is clean, red for what is still readable, amber for words
+  left on a page you did not redact. Its note on what the re-read covers is grey instead of amber,
+  and Cancel and the download button are larger.
 
 ## [2.2.0] - 2026-10-08
 

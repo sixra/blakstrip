@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { SAMPLE_PHOTO } from '../support/fixtures';
+import { RedactorPage } from './pages/RedactorPage';
 
 const css = readFileSync(new URL('../../src/styles/global.css', import.meta.url), 'utf8');
 const rgbOf = (hex: string): string =>
@@ -33,6 +34,9 @@ const MAIN_ACTIONS = [
   'Download the clean file',
   'Choose a picture',
   'Download the smaller file',
+  'Choose a PDF file',
+  'Verify before download',
+  'Download redacted PDF',
 ];
 
 // One control of each kind is hovered and focused per state; a kind the state does not show
@@ -50,6 +54,12 @@ const CONTROL_KINDS = [
   'main summary',
   'main select',
   'main input[type="range"]',
+  'main .field',
+  'main button.bg-sun',
+  'nav[aria-label="Pages"] button:not([aria-current])',
+  'main [aria-label="Remove redaction"]',
+  'dialog .btn-main',
+  'dialog .btn-secondary',
 ];
 
 interface Breaches {
@@ -212,10 +222,22 @@ async function breaches(page: Page): Promise<string[]> {
   for (const kind of CONTROL_KINDS) {
     const control = page.locator(kind).visible().first();
     if ((await control.count()) === 0) continue;
+    // Behind a modal dialog the page takes no pointer and no focus.
+    const behindModal = await control.evaluate(
+      (e) => !!document.querySelector('dialog:modal') && !e.closest('dialog')
+    );
+    if (behindModal) continue;
 
-    await control.hover();
-    record(`hovering ${kind}`, await measured(page));
-    await page.mouse.move(0, 0);
+    // Remove redaction takes the pointer only once its redaction is hovered, so it is only
+    // focused here.
+    const takesPointer = await control.evaluate(
+      (e) => getComputedStyle(e).pointerEvents !== 'none'
+    );
+    if (takesPointer) {
+      await control.hover();
+      record(`hovering ${kind}`, await measured(page));
+      await page.mouse.move(0, 0);
+    }
 
     // A label that wraps a file input takes focus through its input. Shift+Tab then Tab
     // lands on it from the keyboard, which is what :focus-visible answers to.
@@ -263,12 +285,47 @@ const compressDone = async (page: Page): Promise<void> => {
   await expect(page.getByLabel('Save as')).toBeVisible();
 };
 
+const redactIdle = async (page: Page): Promise<void> => {
+  await page.goto('/pdf-redact');
+  await expect(page.getByText('Choose a PDF file')).toBeVisible();
+};
+
+const redactPlaced = async (page: Page): Promise<RedactorPage> => {
+  const redactor = new RedactorPage(page);
+  await redactIdle(page);
+  await redactor.uploadTextFixture();
+  await redactor.redactAllMatching('123-45-6789');
+  await expect(page.getByText('1 box placed on page 1')).toBeVisible();
+  return redactor;
+};
+
+// A redaction, one being drawn from the keyboard and the matches of a search not applied yet:
+// everything that can sit on the page at once. The one being drawn comes before the search,
+// whose match count would take its place in the live region.
+const redactMarked = async (page: Page): Promise<void> => {
+  const redactor = await redactPlaced(page);
+  await redactor.overlay.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/^Redaction box at/)).toBeAttached();
+  await redactor.search('Jane Author');
+  await expect(page.getByRole('button', { name: 'Redact all 3' })).toBeVisible();
+};
+
+const redactVerifying = async (page: Page): Promise<void> => {
+  const redactor = await redactPlaced(page);
+  await redactor.export();
+  await expect(page.getByRole('dialog')).toBeVisible();
+};
+
 const STATES: [string, (page: Page) => Promise<void>][] = [
   ['/media-strip idle', stripIdle],
   ['/media-strip with the sample photo', stripLoaded],
   ['/media-strip after "Remove all of it"', stripRemoved],
   ['/image-compress idle', compressIdle],
   ['/image-compress with the sample photo compressed', compressDone],
+  ['/pdf-redact idle', redactIdle],
+  ['/pdf-redact with a redaction, one being drawn and matches', redactMarked],
+  ['/pdf-redact with the verify dialog open', redactVerifying],
 ];
 
 for (const width of [1440, 390]) {

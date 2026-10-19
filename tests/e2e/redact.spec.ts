@@ -140,7 +140,7 @@ test('a box dragged past the page edge stays on the page and verifies clean', as
   // From the blank right of the first text line to well past the page's right edge.
   await redactor.dragAcross({ x: 0.6, y: 0.07 }, { x: 1.3, y: 0.13 });
   await expect(page.getByText('1 box placed on page 1')).toBeVisible();
-  // The remove button sits on the box's corner, so its parent is the box itself.
+  // The remove button renders inside the redaction it removes.
   const box = await page
     .getByRole('button', { name: 'Remove redaction' })
     .locator('..')
@@ -152,4 +152,179 @@ test('a box dragged past the page edge stays on the page and verifies clean', as
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).not.toContainText("didn't fully cover");
+});
+
+test('Remove redaction shows above the redaction it removes, on hover and on keyboard focus', async ({
+  page,
+}) => {
+  const redactor = new RedactorPage(page);
+  await redactor.goto();
+  await redactor.uploadTextFixture();
+  await redactor.drawBoxByKeyboard();
+
+  const remove = page.getByRole('button', { name: 'Remove redaction' });
+  const redaction = remove.locator('..');
+  const expectAboveTheRedaction = async (): Promise<void> => {
+    const r = (await remove.boundingBox())!;
+    const b = (await redaction.boundingBox())!;
+    expect(r.y + r.height).toBeLessThanOrEqual(b.y);
+    expect(r.x + r.width).toBeCloseTo(b.x + b.width, 0);
+  };
+  await expect(remove).toHaveCSS('opacity', '0');
+
+  // Instant, or the page's smooth scroll moves the redaction out from under the pointer.
+  await redaction.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const b = (await redaction.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(remove).toHaveCSS('opacity', '1');
+  await expectAboveTheRedaction();
+  expect(await remove.boundingBox()).toMatchObject({ width: 44, height: 44 });
+  // Hovered itself, off the redaction, it stays. A fade would still read 1 as it starts, so
+  // let it end.
+  await remove.hover();
+  await remove.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
+  await expect(remove).toHaveCSS('opacity', '1');
+  await page.mouse.move(0, 0);
+  await expect(remove).toHaveCSS('opacity', '0');
+
+  await page.keyboard.press('Tab');
+  await expect(remove).toBeFocused();
+  await expect(remove).toHaveCSS('opacity', '1');
+  await expectAboveTheRedaction();
+
+  // Shown by focus, it takes a click too.
+  await remove.click();
+  await expect(page.getByText('1 box placed on page 1')).toHaveCount(0);
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  // A finger never hovers a redaction, so its button never shows and must take no tap.
+  // Asserted on the style: Chromium's emulated tap lands on the overlay even when the button
+  // takes the pointer, so a tap cannot tell the two apart.
+  test('the hidden Remove redaction takes no pointer', async ({ page }) => {
+    const redactor = new RedactorPage(page);
+    await redactor.goto();
+    await redactor.uploadTextFixture();
+    await redactor.drawBoxByKeyboard();
+
+    await expect(page.getByRole('button', { name: 'Remove redaction' })).toHaveCSS(
+      'pointer-events',
+      'none'
+    );
+  });
+
+  test('a mouse hovering a redaction can still press its Remove redaction', async ({ page }) => {
+    const redactor = new RedactorPage(page);
+    await redactor.goto();
+    await redactor.uploadTextFixture();
+    await redactor.drawBoxByKeyboard();
+
+    const remove = page.getByRole('button', { name: 'Remove redaction' });
+    const redaction = remove.locator('..');
+    await redaction.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const b = (await redaction.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await remove.click();
+    await expect(page.getByText('1 box placed on page 1')).toHaveCount(0);
+  });
+});
+
+test('a match is marked in yellow with its words still black on it', async ({ page }) => {
+  const redactor = new RedactorPage(page);
+  await redactor.goto();
+  await redactor.uploadTextFixture();
+  await redactor.search('Jane Author');
+  await expect(page.getByRole('button', { name: 'Redact all 3' })).toBeVisible();
+
+  const mark = [255, 225, 128]; // --color-mark
+  // On the page, beside the overlay, a box in the mark colour is a match.
+  const match = await redactor.overlay
+    .locator('..')
+    .evaluateHandle(
+      (onPage, rgb) =>
+        [...onPage.querySelectorAll('div')].find(
+          (e) => getComputedStyle(e).backgroundColor === `rgb(${rgb.join(', ')})`
+        ),
+      mark
+    );
+  const png = await match.asElement()!.screenshot();
+  // Decoded in the page, which has an image decoder; the darkest and lightest pixel by sum.
+  const { darkest, lightest } = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    const data = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    let dark = [255, 255, 255];
+    let light = [0, 0, 0];
+    const sum = (p: number[]): number => p[0] + p[1] + p[2];
+    for (let i = 0; i < data.length; i += 4) {
+      const p = [data[i], data[i + 1], data[i + 2]];
+      if (sum(p) < sum(dark)) dark = p;
+      if (sum(p) > sum(light)) light = p;
+    }
+    return { darkest: dark, lightest: light };
+  }, png.toString('base64'));
+
+  expect(lightest).toEqual(mark); // the mark on white paper
+  expect(Math.max(...darkest)).toBeLessThan(40); // a glyph, black through the mark
+});
+
+test('the verify dialog shows a clean verdict in bold green, its caveat in grey and its text near-black', async ({
+  page,
+}) => {
+  const redactor = new RedactorPage(page);
+  await redactor.goto();
+  await redactor.uploadTextFixture();
+  await redactor.export();
+
+  const dialog = page.getByRole('dialog');
+  const verdict = dialog.getByText(/^✓ No text, metadata, attachments, or scripts/);
+  await expect(verdict).toHaveCSS('color', 'rgb(13, 115, 57)'); // --color-clean
+  await expect(verdict).toHaveCSS('font-weight', '700');
+  await expect(dialog.getByText(/^This re-reads the exported file/)).toHaveCSS(
+    'color',
+    'rgb(77, 82, 91)' // --color-muted
+  );
+  // The browser's own dialog text is #000, the redaction black.
+  await expect(dialog).toHaveCSS('color', 'rgb(11, 12, 14)'); // --color-ink
+});
+
+test('the verify dialog scrolls a long recoverable text instead of squeezing its lines', async ({
+  page,
+}) => {
+  const redactor = new RedactorPage(page);
+  await redactor.goto();
+  await redactor.uploadTextFixture();
+  // With nothing redacted, every line of the sample is still recoverable.
+  await redactor.export();
+
+  const list = page.getByRole('dialog').getByRole('list');
+  const { overflows, squeezed } = await list.evaluate((ul) => ({
+    overflows: ul.scrollHeight > ul.clientHeight,
+    squeezed: [...ul.children].filter((li) => li.clientHeight < li.scrollHeight).length,
+  }));
+  expect(overflows).toBe(true);
+  expect(squeezed).toBe(0);
+});
+
+test('the verify dialog leads a line still readable on a page you did not redact in bold amber', async ({
+  page,
+}) => {
+  // Tall enough to keep page 1's footer in view while drawing over it.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  const redactor = new RedactorPage(page);
+  await redactor.goto();
+  await redactor.uploadTextFixture();
+  // Page 1's footer line is page 2's too, so a box over it on page 1 leaves it readable there.
+  await redactor.dragAcross({ x: 0.08, y: 0.93 }, { x: 0.6, y: 0.965 });
+  await redactor.export();
+
+  const lead = page.getByRole('dialog').getByText("Also on a page you didn't redact:");
+  await expect(lead).toHaveCSS('color', 'rgb(164, 83, 9)'); // --color-medium
+  await expect(lead).toHaveCSS('font-weight', '700');
+  await expect(lead.locator('..')).toHaveCSS('color', 'rgb(11, 12, 14)'); // --color-ink
 });

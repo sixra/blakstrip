@@ -102,6 +102,9 @@
   let startPt = { x: 0, y: 0 };
   let kbAuthoring = $state(false);
   const KB_STEP = 0.02;
+  // The redaction under the pointer, or under its own remove button, which then shows. Read
+  // from the overlay because redactions take no pointer, so a new one can start on top of one.
+  let hoveredRect = $state<RedactionRect | null>(null);
 
   function commit(next: RedactionRect[]) {
     history = commitHistory(history, next);
@@ -126,6 +129,7 @@
     drawing = false;
     kbAuthoring = false;
     preview = null;
+    hoveredRect = null;
     verifyResult = null;
     pendingBytes = null;
     downloadedRects = null;
@@ -281,8 +285,15 @@
     overlayEl.setPointerCapture(e.pointerId);
   }
   function onPointerMove(e: PointerEvent) {
-    if (!drawing || !overlayEl) return;
+    if (!overlayEl) return;
     const p = fractionsFromEvent(e);
+    if (!drawing) {
+      hoveredRect =
+        pageRects.findLast(
+          (r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
+        ) ?? null;
+      return;
+    }
     preview = {
       page: currentPage,
       x: Math.min(startPt.x, p.x),
@@ -567,10 +578,7 @@
       <div class="bg-well min-w-0 rounded-[10px] p-4">
         <div bind:this={viewerEl} class="flex flex-col items-center gap-3">
           <div class="relative inline-block">
-            <canvas
-              bind:this={pageCanvas}
-              class="ring-line block max-w-full rounded shadow-md ring-1"
-            ></canvas>
+            <canvas bind:this={pageCanvas} class="ring-line block max-w-full ring-1"></canvas>
             <!-- Intentional: role="application" drawing surface with a documented keyboard model (see #redact-kb-help). -->
             <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
             <div
@@ -584,6 +592,7 @@
               aria-describedby="redact-kb-help"
               onpointerdown={onPointerDown}
               onpointermove={onPointerMove}
+              onpointerleave={() => (hoveredRect = null)}
               onpointerup={onPointerUp}
               onkeydown={onOverlayKey}
             ></div>
@@ -606,8 +615,15 @@
               </div>
             {/snippet}
             {#snippet deleteButton(r: RedactionRect)}
+              <!-- Above its redaction, so it never covers what it removes. It takes the pointer only
+                   while it shows, so a tap on a touch screen never hits a button nobody saw. -->
               <button
-                class="bg-redact text-on-action pointer-events-auto absolute -top-3 -right-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                class={[
+                  'btn btn-secondary absolute right-0 bottom-full size-11 px-0 text-xl transition focus-visible:pointer-events-auto focus-visible:opacity-100',
+                  r === hoveredRect ? 'pointer-events-auto opacity-100' : 'opacity-0',
+                ]}
+                onpointerenter={() => (hoveredRect = r)}
+                onpointerleave={() => (hoveredRect = null)}
                 onclick={(e) => {
                   e.stopPropagation();
                   deleteRect(r);
@@ -617,13 +633,14 @@
             {/snippet}
             <div class="pointer-events-none absolute inset-0">
               {#each pageRects as r (r)}
-                {@render posBox(r, 'group absolute bg-redact', deleteButton)}
+                {@render posBox(r, 'absolute bg-redact', deleteButton)}
               {/each}
               {#if preview}
-                {@render posBox(preview, 'absolute border-2 border-redact bg-redact/30')}
+                {@render posBox(preview, 'absolute border-2 border-redact')}
               {/if}
+              <!-- Multiply keeps the glyphs under a match black and the paper around them the mark. -->
               {#each searchPreview as r, i (`s${i}`)}
-                {@render posBox(r, 'absolute border-2 border-medium bg-sun/25')}
+                {@render posBox(r, 'absolute bg-mark mix-blend-multiply')}
               {/each}
             </div>
           </div>
