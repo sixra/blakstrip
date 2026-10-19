@@ -62,6 +62,14 @@ All notable changes to this project are documented in this file. The format is b
   verdict in bold: green when the file is clean, red for what is still readable, amber for words
   left on a page you did not redact. Its note on what the re-read covers is grey instead of amber,
   and Cancel and the download button are larger.
+- **Home**: the home is a drop zone headed "Nothing leaves your device.", with "Nothing" in light
+  yellow. Tabs on its top edge pick the mode: "Pick by file type", chosen on every visit, then one
+  per tool, each changing the zone's line, its hint and the files "Choose a file" offers. Inside the
+  zone a sample run replays Remove image metadata on holiday.jpg once and stops on "0 remaining",
+  or shows that end at once if you prefer reduced motion. Beside the zone, "Why it is safe" says how
+  to check that nothing is uploaded; below it, a table lists every finding each tool made in the
+  sample files and the sizes the compressor reached, row by row on a phone. The cards, the line
+  above the heading and "Verify it yourself" are gone.
 
 ## [2.2.0] - 2026-10-08
 

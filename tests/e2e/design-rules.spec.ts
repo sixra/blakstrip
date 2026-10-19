@@ -28,6 +28,7 @@ const TOKENS = new Map(
 
 // The one main action of each screen, by its words.
 const MAIN_ACTIONS = [
+  'Choose a file',
   'Choose a photo',
   'Remove all of it',
   'Clean it anyway',
@@ -60,6 +61,8 @@ const CONTROL_KINDS = [
   'main [aria-label="Remove redaction"]',
   'dialog .btn-main',
   'dialog .btn-secondary',
+  'main [role="tab"][aria-selected="true"]',
+  'main [role="tab"][aria-selected="false"]',
 ];
 
 interface Breaches {
@@ -243,6 +246,8 @@ async function breaches(page: Page): Promise<string[]> {
     // lands on it from the keyboard, which is what :focus-visible answers to.
     const isLabel = await control.evaluate((e) => e.tagName === 'LABEL');
     const focusable = isLabel ? control.locator('input') : control;
+    // A tab that is not selected is out of the tab order, so it is only hovered.
+    if (kind.endsWith('[aria-selected="false"]')) continue;
     await focusable.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
@@ -251,6 +256,11 @@ async function breaches(page: Page): Promise<string[]> {
   }
   return [...new Set(found)];
 }
+
+const homeIdle = async (page: Page): Promise<void> => {
+  await page.goto('/');
+  await expect(page.getByText('Choose a file')).toBeVisible();
+};
 
 const stripIdle = async (page: Page): Promise<void> => {
   await page.goto('/media-strip');
@@ -318,6 +328,7 @@ const redactVerifying = async (page: Page): Promise<void> => {
 };
 
 const STATES: [string, (page: Page) => Promise<void>][] = [
+  ['/ idle', homeIdle],
   ['/media-strip idle', stripIdle],
   ['/media-strip with the sample photo', stripLoaded],
   ['/media-strip after "Remove all of it"', stripRemoved],

@@ -137,7 +137,7 @@ describe('formatBytes', () => {
 
   it('switches to KB at a kibibyte, not at a thousand', () => {
     // The boundary is the reason this is shared rather than written twice: the
-    // panel and the hub card must not disagree about where KB starts.
+    // panel and the home's table must not disagree about where KB starts.
     expect(formatBytes(1023)).toBe('1023 B');
     expect(formatBytes(1024)).toBe('1.0 KB');
   });

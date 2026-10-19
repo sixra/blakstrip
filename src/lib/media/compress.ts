@@ -97,9 +97,9 @@ export function optionsForPreset(preset: CompressPreset, source: MediaFormat): C
 /**
  * The presets as a user sees them, in the order they are offered.
  *
- * Here rather than in the panel because the hub card labels its rows from the
- * same list. Two surfaces naming the presets independently is how a card ends up
- * advertising a "Balanced" that the tool calls something else.
+ * Here rather than in the panel because the home's table labels its rows from
+ * the same list. Two surfaces naming the presets independently is how the home
+ * ends up advertising a "Balanced" that the tool calls something else.
  */
 export const PRESETS: readonly { id: CompressPreset; label: string; hint: string }[] = [
   { id: 'smallest', label: 'Smallest', hint: 'WebP, capped at 2048px' },
@@ -143,7 +143,7 @@ export function percentSaved(before: number, after: number): number {
 /**
  * A byte count as a person would read it.
  *
- * Shared with the hub card so a size quoted in two places cannot round two ways.
+ * Shared with the home's table so a size quoted in two places cannot round two ways.
  */
 export function formatBytes(count: number): string {
   if (count < 1024) return `${count} B`;

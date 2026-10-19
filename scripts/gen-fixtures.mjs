@@ -80,12 +80,13 @@ const annBytes = await annotated.save();
 await writeFile(`${outDir}/annotated.pdf`, annBytes);
 console.log(`wrote src/lib/pdf/__fixtures__/annotated.pdf (${annBytes.length} bytes)`);
 
-// A photo carrying the things a phone actually records, for the hub cards.
+// A photo carrying the things a phone actually records, for the home's table and
+// sample run.
 //
-// The cards show real findings and real compressed sizes from the real engines,
-// so it needs a real file to find them in. Written here rather than committed as
+// They show real findings and real compressed sizes from the real engines, so
+// they need a real file to find them in. Written here rather than committed as
 // an opaque blob so anyone can see exactly what was planted and check that the
-// cards are not just a picture of some results.
+// home is not just showing a picture of some results.
 //
 // Textured, because a flat fill compresses to nothing and every preset would
 // then report the same implausible saving. Quality 95 because the "best quality"

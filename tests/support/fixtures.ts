@@ -1,8 +1,8 @@
 /**
  * On-disk fixtures the end-to-end tests upload.
  *
- * The photo is the file the hub card is built from, so a test that drops it in
- * measures the picture the site advertises. A synthetic flat fill makes "the
+ * The photo is the file the home's table is built from, so a test that drops it
+ * in measures the picture the site advertises. A synthetic flat fill makes "the
  * output got smaller" mean something quite different from what it means for a
  * photograph.
  */

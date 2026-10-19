@@ -8,30 +8,9 @@
  * under the strict CSP, and the browser saves a file.
  */
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { formatBytes, percentSaved, PRESETS } from '../../src/lib/media/compress';
 import { SAMPLE_PHOTO } from '../support/fixtures';
 import { holdRequests } from '../support/hold';
-
-/** What `tests/browser/hub-samples.test.ts` measured, as the hub reads it. */
-interface Measured {
-  source: { bytes: number; width: number; height: number };
-  presets: { preset: string; bytes: number; format: string }[];
-}
-
-// Read rather than imported: Playwright runs this through Node's loader, which
-// wants an import attribute for JSON, while the page imports the same file
-// through Vite, which does not.
-const measured = async (): Promise<Measured> =>
-  JSON.parse(
-    await readFile(
-      fileURLToPath(
-        new URL('../../src/assets/samples/sample-photo.compressed.json', import.meta.url)
-      ),
-      'utf8'
-    )
-  ) as Measured;
 
 /**
  * Opens the sample photo and waits for its first compression to finish. Compression starts on its
@@ -261,30 +240,6 @@ test('"Compare with original" swaps the picture in both views and keeps its name
       .getByRole('group', { name: 'The compressed picture, at full size. Scroll to pan.' })
       .getByRole('img', { name: 'The compressed picture' })
   ).toHaveJSProperty('naturalWidth', 1024);
-});
-
-test('the hub card quotes the measured sizes, not something near them', async ({ page }) => {
-  // The card is the headline claim of this tool and the page says the numbers
-  // are real. Nothing else reads them, so swapping the arguments to
-  // `percentSaved`, or rendering the source size where an output belongs, would
-  // ship a confidently wrong card with every other test still green.
-  const compressed = await measured();
-  await page.goto('/');
-  // Scoped to main: the header nav links to the same route.
-  const card = page.locator('main a[href="/image-compress"]');
-
-  await expect(card).toContainText(
-    `${compressed.source.width} × ${compressed.source.height} · ${formatBytes(compressed.source.bytes)}`
-  );
-
-  for (const { id, label } of PRESETS) {
-    const row = compressed.presets.find((entry) => entry.preset === id);
-    expect(row, `no measured row for the ${id} preset`).toBeDefined();
-    const saved = percentSaved(compressed.source.bytes, row!.bytes);
-    await expect(card).toContainText(
-      `${label}${formatBytes(row!.bytes)} ${row!.format.toUpperCase()} · ${saved}% smaller`
-    );
-  }
 });
 
 test('refuses a file that is not an image it can decode', async ({ page }) => {

@@ -8,10 +8,12 @@ import compressed from '../assets/samples/sample-photo.compressed.json';
 import samplePhoto from '../assets/samples/sample-photo.jpg?bytes';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import Home from '../components/Home.svelte';
 import { TOOLS, type ToolHref } from '../config/tools';
 import Base from '../layouts/Base.astro';
 
-// The cards show what the tools actually do, not a picture of what they do.
+// The table and the sample run show what the tools actually do, not a picture of
+// what they do.
 //
 // Astro runs this in Node at build time, so the real engines audit real sample
 // files and their findings are rendered as plain HTML. Nothing ships to the
@@ -23,76 +25,72 @@ import Base from '../layouts/Base.astro';
 // the output directory and a relative path to the source tree resolves to
 // nothing. That bundle is thrown away after the build, so none of it ships.
 
-// The compressor is the one tool whose card cannot be produced here. Its encode
+interface SampleRow {
+  found: string;
+  value: string;
+  /** The severity word, or the saving. */
+  outcome: string;
+  /** The severity's colour; a saving stays ink. */
+  tone?: string;
+}
+
+const findingRows = (findings: Finding[]): SampleRow[] =>
+  findings.map((finding) => ({
+    found: finding.title,
+    value: finding.value ?? finding.detail,
+    outcome: finding.severity,
+    // Whole literals, so Tailwind finds them.
+    tone: finding.severity === 'high' ? 'text-high' : 'text-medium',
+  }));
+
+// The compressor is the one tool whose rows cannot be produced here. Its encode
 // path decodes through `createImageBitmap` and an `OffscreenCanvas`, neither of
 // which exists in Node, so its numbers are measured by the real codecs in
-// `tests/browser/hub-samples.test.ts` and read back from what that wrote.
-const sizes = PRESETS.map(({ id, label }) => {
+// `tests/browser/home-samples.test.ts` and read back from what that wrote.
+const sizeRows: SampleRow[] = PRESETS.map(({ id, label }) => {
   const row = compressed.presets.find((entry) => entry.preset === id);
   if (!row) {
     throw new Error(
       `sample-photo.compressed.json has no "${id}" row. Regenerate it with ` +
-        '`pnpm exec vitest run --project browser -u tests/browser/hub-samples.test.ts`.'
+        '`pnpm exec vitest run --project browser -u tests/browser/home-samples.test.ts`.'
     );
   }
   return {
-    // Green, not the severity palette the other cards use: a saving is a good
-    // outcome, and amber here would read as a warning about the file you just
-    // made smaller. These must stay whole literals for Tailwind to find them.
-    dot: 'bg-clean',
-    label,
-    detail: `${formatBytes(row.bytes)} ${row.format.toUpperCase()} · ${percentSaved(compressed.source.bytes, row.bytes)}% smaller`,
+    found: label,
+    value: `${formatBytes(row.bytes)} ${row.format.toUpperCase()}`,
+    outcome: `${percentSaved(compressed.source.bytes, row.bytes)}% smaller`,
   };
 });
 
+const photo = new Uint8Array(samplePhoto());
 const pdfFindings = await inspectStructure(new Uint8Array(samplePdf()));
-const photoFindings = inspectMedia(new Uint8Array(samplePhoto())).findings;
-
-/**
- * What a tool's card shows underneath its pitch.
- *
- * The cards prove different things (two list what a tool found, one lists what
- * each preset did) but they say it in the same shape, so the difference lives
- * here rather than in the template.
- */
-interface Card {
-  meta: string;
-  /** `note` is read out before the label where the dot means something. */
-  rows: { dot: string; note?: string; label: string; detail: string }[];
-  /** Findings past the rows shown, so the count in `meta` is not contradicted. */
-  more: number;
-}
-
-/** What fits before a card turns into a report. */
-const MAX_ROWS = 5;
-
-const findingCard = (sample: string, findings: Finding[]): Card => ({
-  meta: `${sample} · ${findings.length} found`,
-  rows: findings.slice(0, MAX_ROWS).map((finding) => ({
-    dot: finding.severity === 'high' ? 'bg-high' : 'bg-medium',
-    // The dot is aria-hidden, so this is how a screen reader hears the severity.
-    note: finding.severity === 'high' ? 'High severity: ' : 'Medium severity: ',
-    label: finding.title,
-    detail: finding.value ?? finding.detail,
-  })),
-  more: Math.max(0, findings.length - MAX_ROWS),
-});
+const photoFindings = inspectMedia(photo).findings;
 
 /**
  * Exhaustive over `ToolHref`, so adding a tool to the registry fails the build
- * here until it has a card.
+ * here until the table has its rows.
  */
-const cards: Record<ToolHref, Card> = {
-  '/pdf-redact': findingCard('quarterly-report.pdf', pdfFindings),
-  '/media-strip': findingCard('holiday.jpg', photoFindings),
+const samples: Record<ToolHref, { file: string; size?: string; rows: SampleRow[] }> = {
+  '/pdf-redact': { file: 'quarterly-report.pdf', rows: findingRows(pdfFindings) },
+  '/media-strip': { file: 'holiday.jpg', rows: findingRows(photoFindings) },
   '/image-compress': {
-    meta: `holiday.jpg · ${compressed.source.width} × ${compressed.source.height} · ${formatBytes(compressed.source.bytes)}`,
-    // No `note`: the green dot here only says a saving is good news, which the
-    // detail beside it already says in words, so it is decoration.
-    rows: sizes,
-    more: 0,
+    file: 'holiday.jpg',
+    size: `${compressed.source.width} × ${compressed.source.height}, ${formatBytes(compressed.source.bytes)}`,
+    rows: sizeRows,
   },
 };
+
+// The run marks and then bars each value, so it only takes text read from the photo.
+const runRows = photoFindings.map((finding) => {
+  if (!finding.value) {
+    throw new Error(
+      `the sample run needs a value read from the photo, and "${finding.title}" has none`
+    );
+  }
+  return { label: finding.title, value: finding.value };
+});
+// A row's delay is a class: the CSP blocks the inline style that would set it.
+const RUN_DELAYS = ['', 'run-later-1', 'run-later-2', 'run-later-3'];
 
 const site = 'https://blakstrip.com';
 
@@ -139,140 +137,318 @@ const description =
   <Header />
 
   <main id="main" class="flex flex-col gap-4 pt-4">
-    <div class="max-w-3xl">
-      {/* The jobs before the promise. The page used to open on the guarantee, so
-            someone arriving from a search had to reach the cards to find out what
-            the site was for. */}
-      <p class="text-ink mb-4 text-lg font-semibold tracking-tight text-balance sm:text-xl">
-        Redact PDFs. Strip photo metadata. Compress images.
-      </p>
-      {/* -ml-2 cancels the strip's padding so "Nothing" aligns with "your" below. */}
-      <h1 class="text-5xl font-bold tracking-tight sm:text-7xl">
-        <span class="bg-redact text-on-action -ml-2 px-2">Nothing</span> leaves
-        <br />
-        your device.
-      </h1>
-      {/* "Most", not "every". Some other tools do run client-side, and one
-            counterexample would make an absolute claim false on the page whose whole
-            argument is that you can check what it says. */}
-      <p class="text-muted mt-6 max-w-2xl text-lg text-pretty">
-        Most tools for this upload your file to a server and ask you to trust what happens next.
-        blakstrip does the work in your browser. Open the network panel before you start, and watch
-        it stay empty.
-      </p>
-      <p class="text-muted mt-6 font-mono text-xs tracking-[0.2em] uppercase">
-        Fully private · free · works offline
-      </p>
-    </div>
-
-    <section aria-labelledby="tools">
-      {/* Hidden, not deleted: the cards say what they are, but the heading still
-            gives them a level to sit under, and names this region so it stops
-            reading as a second "Tools" beside the header nav. */}
-      <h2 id="tools" class="sr-only">
-        The tools
-      </h2>
-      {/* One column, then three. Two columns would always leave one of three
-            cards alone on a row, at every width where two columns applied. Revisit
-            if the registry ever holds four. */}
-      <div class="grid gap-5 lg:grid-cols-3">
-        {/* The whole card is the link, and `aria-labelledby` names it after the
-              heading alone. Without that the accessible name is the heading plus the
-              pitch plus the meta line plus five rows of evidence, read out as one
-              string. Narrowing the anchor to the heading and stretching it back over
-              the card with a pseudo-element would name it just as well, but it puts an
-              overlay between the reader and the evidence to buy back a hit area this
-              already has. */}
-        {TOOLS.map((tool) => (
-          <a
-            href={tool.href}
-            aria-labelledby={`card-${tool.href.slice(1)}`}
-            class="border-line bg-panel hover:border-edge group flex flex-col rounded-2xl border p-6 transition-colors"
-          >
-            <h3 id={`card-${tool.href.slice(1)}`} class="text-xl font-semibold tracking-tight">
-              {tool.name}
-              <span
-                class="ml-1 inline-block transition-transform group-hover:translate-x-1"
-                aria-hidden="true"
-              >
-                →
+    {/* `client:load`, not idle or visible: the zone is the first control on the page. */}
+    <Home client:load>
+      <div
+        slot="run"
+        class="run bg-inset flex min-w-0 flex-col justify-center gap-3 p-6 text-[13px]"
+      >
+        <p class="text-muted flex flex-wrap justify-between gap-x-3 gap-y-1">
+          <span class="font-semibold">Sample run</span>
+          <span class="font-mono whitespace-nowrap">holiday.jpg, {formatBytes(photo.length)}</span>
+        </p>
+        <ul aria-label="What the sample photo was carrying" class="border-line border-t">
+          {runRows.map((row, i) => (
+            <li class:list={['run-row', RUN_DELAYS[i]]}>
+              <span class="run-label">{row.label}</span>
+              <span class="min-w-0">
+                <span class="run-value font-mono whitespace-nowrap">
+                  {row.value}
+                  <span class="run-bar" aria-hidden="true" />
+                </span>
               </span>
-            </h3>
-            <p class="text-muted mt-2 text-sm">{tool.pitch}</p>
-
-            <div class="mt-5">
-              <p class="text-muted font-mono text-xs">{cards[tool.href].meta}</p>
-              {/* Label and value share a line only while the card is full width,
-                      which is below `lg`. In the three-column layout the card interior
-                      is about 310px and the widest row wants nearer 390px, so the two
-                      go back to stacking rather than clipping the value. The value is
-                      the persuasive half: "51.50897, -0...." makes the point far less
-                      well than the coordinate does. */}
-              <ul class="mt-3 space-y-2">
-                {cards[tool.href].rows.map((row) => (
-                  <li class="flex flex-col text-sm sm:flex-row sm:items-baseline sm:gap-3 lg:flex-col lg:gap-0">
-                    <span class="flex items-baseline gap-3">
-                      <span
-                        class:list={['h-1.5 w-1.5 shrink-0 rounded-full', row.dot]}
-                        aria-hidden="true"
-                      />
-                      <span class="text-ink font-medium">
-                        {row.note && <span class="sr-only">{row.note}</span>}
-                        {row.label}
-                      </span>
-                    </span>
-                    {/* Indented to line up under the label: the dot's own width
-                            plus the gap after it. Written as the sum rather than the
-                            total so it stays correct if either changes; a hardcoded
-                            0.875rem was 4px short. */}
-                    {/* Mono, because every one of these is a value read out of the
-                            user's file, which is what the meta line above already uses
-                            the face for. A monospaced face makes `tabular-nums` a
-                            no-op, so it is gone with the truncation. */}
-                    <span class="text-muted pl-[calc(0.375rem+0.75rem)] font-mono text-xs sm:ml-auto sm:pl-0 lg:ml-0 lg:pl-[calc(0.375rem+0.75rem)]">
-                      {row.detail}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {/* Outside the list, so a screen reader is not told there are six
-                      items when the tool found eight and the card is showing five. */}
-              {cards[tool.href].more > 0 && (
-                <p class="text-muted mt-2 pl-[calc(0.375rem+0.75rem)] text-xs">
-                  and {cards[tool.href].more} more
-                </p>
-              )}
-            </div>
-          </a>
-        ))}
+              <span class="run-status font-bold">
+                <span class="run-found" aria-hidden="true">
+                  found
+                </span>
+                <span class="run-removed text-clean">removed</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p class="run-verify flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
+          <span>Re-read the output</span>
+          <span class="text-clean font-extrabold">0 remaining</span>
+        </p>
       </div>
-      <p class="text-muted mt-4 text-sm text-pretty">
-        Those are real results. The findings come from these tools reading sample files while this
-        page was built, and the sizes from the same encoders the compressor ships, run in a browser
-        and checked in with the tests. Not a screenshot.
-      </p>
-    </section>
 
-    <section class="max-w-3xl" aria-labelledby="verify">
-      <h2 id="verify" class="text-2xl font-bold tracking-tight sm:text-3xl">
-        <span class="bg-redact text-on-action px-2">Verify it yourself</span>
-      </h2>
-      {/* The hero already tells you to watch the network panel, so this says the
-            part the hero cannot: why it stays empty, and what else to try. */}
-      <p class="text-muted mt-5">
-        The panel stays empty because the page is served under a Content-Security-Policy that
-        forbids the request outright, so it is not a promise the code has to keep. Then turn off
-        your wifi and put a file through again.
-      </p>
-      <p class="text-muted mt-4">
-        Every tool also re-reads the file it just produced and reports what is still in it,
-        including anything it could not remove. A tool that says "done" and expects to be believed
-        is worth less than one that shows its work.
-      </p>
-    </section>
+      <section aria-label="Why it is safe" class="panel flex min-w-0 flex-[1_1_280px] flex-col">
+        <div class="flex flex-auto flex-col gap-1 p-4">
+          <h2 class="text-base/tight font-extrabold">Nothing is uploaded</h2>
+          <p class="text-muted text-sm">
+            The page's own policy forbids it from sending anything:{' '}
+            <code class="whitespace-nowrap">connect-src 'none'</code>. Open the network panel and
+            watch it stay empty.
+          </p>
+        </div>
+        <div class="border-ground flex flex-auto flex-col gap-1 border-t p-4">
+          <h2 class="text-base/tight font-extrabold">Every result is checked</h2>
+          <p class="text-muted text-sm">
+            After cleaning, blakstrip re-reads the file it made and lists anything still in it,
+            including what it could not remove.
+          </p>
+        </div>
+        <div class="border-ground flex flex-auto flex-col gap-1 border-t p-4">
+          <h2 class="text-base/tight font-extrabold">Works with the wifi off</h2>
+          <p class="text-muted text-sm">
+            No account, no tracking. Once the page has loaded, turn the network off and put a file
+            through.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="samples" class="panel w-full overflow-hidden">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 p-4">
+          <h2 id="samples" class="text-2xl/tight font-extrabold">
+            What each tool found in the sample files
+          </h2>
+          <p class="text-muted max-w-[560px] text-sm">
+            Real results, not a screenshot: the tools read these files when the page was built, and
+            the sizes come from the compressor's own encoders.
+          </p>
+        </div>
+        <table class="samples w-full text-[13px]">
+          <thead class="bg-inset text-muted">
+            <tr>
+              <th>Tool</th>
+              <th>File</th>
+              <th>Found</th>
+              <th>Value</th>
+              <th>Severity or saving</th>
+            </tr>
+          </thead>
+          {TOOLS.map((tool) => {
+            const { file, size, rows } = samples[tool.href];
+            return (
+              <tbody>
+                {rows.map((row, i) => (
+                  <tr class:list={['border-t', i === 0 ? 'border-line' : 'border-ground']}>
+                    {i === 0 && (
+                      <>
+                        <td rowspan={rows.length} class="tool font-bold">
+                          <a href={tool.href} class="underline underline-offset-4">
+                            <span class="link-text">{tool.name}</span>
+                          </a>
+                        </td>
+                        <td rowspan={rows.length} class="file font-mono">
+                          {file}
+                          {size && (
+                            <>
+                              <br />
+                              <span class="text-muted">{size}</span>
+                            </>
+                          )}
+                        </td>
+                      </>
+                    )}
+                    <td class="found">{row.found}</td>
+                    <td class="value font-mono">{row.value}</td>
+                    <td>
+                      <span class:list={['font-bold', row.tone]}>{row.outcome}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            );
+          })}
+        </table>
+      </section>
+    </Home>
   </main>
 
   <Footer />
 
   <script type="application/ld+json" is:inline set:html={jsonLd} />
 </Base>
+
+<style is:global>
+  /* The sample run plays once: each value marked, then struck by a bar as "found" turns
+     "removed", then the re-read. Every part's own style is where the run ends, so under reduced
+     motion, with no animation at all, the end shows at once. */
+  .run {
+    flex: 1 1 420px;
+    container-type: inline-size;
+  }
+
+  .run-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--color-ground);
+    animation: run-in 0.3s var(--delay, 0s) both;
+  }
+
+  .run-label {
+    grid-column: 1 / -1;
+  }
+
+  @container (width >= 520px) {
+    .run-row {
+      grid-template-columns: minmax(0, 1fr) 184px 72px;
+    }
+
+    .run-label {
+      grid-column: auto;
+    }
+  }
+
+  .run-later-1 {
+    --delay: 0.5s;
+  }
+
+  .run-later-2 {
+    --delay: 1s;
+  }
+
+  .run-later-3 {
+    --delay: 1.5s;
+  }
+
+  .run-value {
+    position: relative;
+    background-color: var(--color-redact);
+    color: var(--color-redact);
+    animation: run-mark 0.2s calc(3.8s + var(--delay, 0s)) both;
+  }
+
+  .run-bar {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-redact);
+    transform-origin: left;
+    animation: run-strike 0.6s calc(3.4s + var(--delay, 0s)) both;
+  }
+
+  /* "found" and "removed" share one cell, so one can fade into the other. */
+  .run-status {
+    display: grid;
+    justify-items: end;
+  }
+
+  .run-status > span {
+    grid-area: 1 / 1;
+  }
+
+  .run-found {
+    opacity: 0;
+    animation: run-out 0.2s calc(3.8s + var(--delay, 0s)) both;
+  }
+
+  .run-removed {
+    animation: run-in 0.2s calc(3.8s + var(--delay, 0s)) both;
+  }
+
+  .run-verify {
+    animation: run-in 0.3s 6.4s both;
+  }
+
+  @keyframes run-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes run-out {
+    from {
+      opacity: 1;
+    }
+  }
+
+  @keyframes run-mark {
+    from {
+      background-color: var(--color-mark);
+      color: var(--color-ink);
+    }
+  }
+
+  @keyframes run-strike {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  /* global.css only shortens animations under reduced motion and keeps each row's delay, so a
+     later row would still show "found" for a moment. */
+  @media (prefers-reduced-motion: reduce) {
+    .run-row,
+    .run-value,
+    .run-bar,
+    .run-found,
+    .run-removed,
+    .run-verify {
+      animation: none;
+    }
+  }
+
+  .samples th {
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .samples .file,
+  .samples .value {
+    white-space: nowrap;
+  }
+
+  .samples .tool a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  @media (width >= 48rem) {
+    .samples th,
+    .samples td {
+      padding: 8px;
+    }
+
+    .samples th:first-child,
+    .samples .tool {
+      padding-left: 16px;
+    }
+
+    .samples th:last-child,
+    .samples td:last-child {
+      padding-right: 16px;
+    }
+
+    .samples .tool,
+    .samples .file {
+      vertical-align: top;
+    }
+
+    /* 44px to click, while the row stays as tall as its text. */
+    .samples .tool a {
+      margin-block: -12px;
+    }
+  }
+
+  /* Below 768 each row stacks: tool, file and finding on lines of their own, then the value
+     beside its severity or saving. */
+  @media (width < 48rem) {
+    .samples,
+    .samples tbody {
+      display: block;
+    }
+
+    .samples thead {
+      display: none;
+    }
+
+    .samples tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 12px;
+      padding: 8px 16px;
+    }
+
+    .samples .tool,
+    .samples .file,
+    .samples .found {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

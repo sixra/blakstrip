@@ -5,7 +5,7 @@
    list before using it as a class. */
 @source not
   inline(
-    'collapse container filter fixed grow hidden inline invisible outline resize shrink static table transform visible'
+    '@container collapse container filter fixed grow hidden inline invisible outline resize shrink static table transform visible'
   );
 
 /* Design tokens, named by job.

@@ -2,9 +2,8 @@
  * The "a new version is ready" notice, shown only when applying it immediately
  * would destroy something.
  *
- * Deliberately not a framework island. It has to exist on every page including
- * the hub, which otherwise ships no JavaScript at all, and it is a fixed panel
- * with two buttons: a component would cost more than it saves.
+ * Deliberately not a framework island. It has to exist on every page, and it is
+ * a fixed panel with two buttons: a component would cost more than it saves.
  *
  * Styling lives in `global.css` under `.sw-toast`, not in inline `style`
  * attributes, because the strict CSP hashes styles and blocks inline ones.

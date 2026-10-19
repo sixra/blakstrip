@@ -1,13 +1,14 @@
 /**
  * Every tool blakstrip ships, in one place.
  *
- * The nav, the hub grid, the sitemap priorities and the structured data all read
- * from here. Before this existed the list lived inline in `Header.astro` and
- * nowhere else, so adding a tool meant remembering four separate files and
- * missing one was silent: the page would exist, and simply never be linked or
- * described anywhere.
+ * The nav, the home's mode tabs and table, the sitemap priorities and the
+ * structured data all read from here. Before this existed the list lived inline
+ * in `Header.astro` and nowhere else, so adding a tool meant remembering four
+ * separate files and missing one was silent: the page would exist, and simply
+ * never be linked or described anywhere.
  *
- * Adding a tool is one entry plus one page under `src/pages`.
+ * Adding a tool is one entry here, its page under `src/pages`, its mode in
+ * `Home.svelte` and its sample rows in `index.astro`.
  */
 
 export interface Tool {
@@ -15,10 +16,8 @@ export interface Tool {
   href: string;
   /** Short label for the header nav, where space is tight. */
   nav: string;
-  /** Imperative name, used as the card heading and the CTA. */
+  /** Imperative name: the tool page's h1, and its mode tab and table rows on the home. */
   name: string;
-  /** One line for the hub card. No full stop: it sits under a heading. */
-  pitch: string;
   /** The page's meta description and its WebApplication description. */
   description: string;
   /** `@id` fragment for this tool's WebApplication entity. */
@@ -36,7 +35,6 @@ export const TOOLS = [
     href: '/pdf-redact',
     nav: 'PDF',
     name: 'Redact a PDF',
-    pitch: 'Remove text and hidden data for good, instead of covering it with a box',
     description:
       'Drop in a PDF and redact it in your browser. Draw boxes or search a term to remove every match for good, strip metadata, and verify before download.',
     entityId: 'https://blakstrip.com/#pdf-redact',
@@ -46,7 +44,6 @@ export const TOOLS = [
     href: '/media-strip',
     nav: 'Metadata',
     name: 'Remove image metadata',
-    pitch: 'See what a picture is carrying about you, then remove it without touching the image',
     description:
       'Drop in a photo and see what it is carrying: GPS location, camera serial, timestamps, hidden preview images. Remove it all in your browser without touching the picture itself, and check the result.',
     entityId: 'https://blakstrip.com/#media-strip',
@@ -56,8 +53,6 @@ export const TOOLS = [
     href: '/image-compress',
     nav: 'Compress',
     name: 'Compress an image',
-    pitch:
-      'Make a picture smaller in your browser, and judge the result at full size before you keep it',
     description:
       'Drop in a JPEG, PNG or WebP and make it smaller in your browser. Pick a preset or set the quality and size yourself, compare before and after at full size, and download a file that carries no metadata.',
     entityId: 'https://blakstrip.com/#image-compress',

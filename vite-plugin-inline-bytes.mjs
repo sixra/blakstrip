@@ -10,8 +10,8 @@
  * product is built on for a feature, so the bytes ship inside the chunk instead
  * and `init()` is handed them directly.
  *
- * **The hub's sample files**, which are audited by the real engines during the
- * build so the tool cards show genuine findings. Those cannot be read with `fs`:
+ * **The home's sample files**, which are audited by the real engines during the
+ * build so the home's table shows genuine findings. Those cannot be read with `fs`:
  * the frontmatter is bundled into `dist/.prerender`, so `import.meta.url` points
  * at a chunk in the output directory rather than at the source tree, and the
  * path resolves to nothing. Inlining sidesteps the question of where the file is

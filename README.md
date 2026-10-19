@@ -137,11 +137,11 @@ production build (`pnpm build && pnpm preview`), not in `pnpm dev`.
 | `pnpm verify`                            | test:coverage + build + test:e2e (run by the pre-push hook on `main`) |
 | `pnpm gen:icons` / `pnpm gen:fixtures`   | regenerate the social card / the test PDFs and the sample photo       |
 
-Regenerating the sample photo changes what the hub's compress card quotes, so follow
+Regenerating the sample photo changes the sizes the home's table quotes, so follow
 `pnpm gen:fixtures` with:
 
 ```sh
-pnpm exec vitest run --project browser -u tests/browser/hub-samples.test.ts
+pnpm exec vitest run --project browser -u tests/browser/home-samples.test.ts
 ```
 
 ## Project layout
@@ -171,13 +171,13 @@ src/lib/media/      framework-free image engine (security-critical)
   compress.worker.ts  decode, resize, encode with the inlined codecs
   index.ts          detect / inspect / strip / verify
 src/lib/history.ts  undo/redo over immutable snapshots
-src/config/tools.ts single source of truth for the tool list (nav, hub, sitemap,
+src/config/tools.ts single source of truth for the tool list (nav, home, sitemap,
                     structured data)
 src/components/     Redactor, MediaStripper and ImageCompressor (the apps), with
                     AuditPanel, DropZone, PageThumbs, VerifyDialog, FindingsList
                     and CompressPanel split out; InstallButton, Header.astro,
                     Footer.astro
-src/pages/          index.astro (hub), pdf-redact.astro, media-strip.astro,
+src/pages/          index.astro (home), pdf-redact.astro, media-strip.astro,
                     image-compress.astro
 tests/              Vitest (node + real-Chromium browser projects) + Playwright e2e + axe
 scripts/            gen-icons, gen-fixtures, size-budget
