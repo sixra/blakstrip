@@ -71,6 +71,10 @@ All notable changes to this project are documented in this file. The format is b
   sample files and the sizes the compressor reached, row by row on a phone. The cards, the line
   above the heading and "Verify it yourself" are gone.
 
+### Removed
+
+- **Footer credit**: the footer no longer links to sixra.dev. Source on GitHub is its only link.
+
 ## [2.2.0] - 2026-10-08
 
 Redaction now covers text it used to miss, rotated or wrapped onto the next line, and verify stops
