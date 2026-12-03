@@ -153,8 +153,10 @@
       <button
         type="button"
         class="border-line hover:bg-line ml-auto rounded-lg border px-3 py-1.5 text-sm"
-        onclick={reset}>Open another</button
+        onclick={reset}
       >
+        Open another
+      </button>
     </div>
 
     <section
@@ -222,8 +224,10 @@
       <button
         type="button"
         class="bg-redact text-surface hover:bg-ink w-full rounded-xl px-4 py-3 font-medium"
-        onclick={save}>Download the clean file</button
+        onclick={save}
       >
+        Download the clean file
+      </button>
 
       <p class="text-muted mt-4 text-center text-sm">
         Want it smaller too? <a href="/image-compress">Compress an image</a> re-encodes it in your browser.

@@ -108,8 +108,10 @@
       <button
         type="button"
         class="border-line hover:bg-line ml-auto rounded-lg border px-3 py-1.5 text-sm"
-        onclick={reset}>Open another</button
+        onclick={reset}
       >
+        Open another
+      </button>
     </div>
 
     {#if original && format}

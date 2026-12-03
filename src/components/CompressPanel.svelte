@@ -187,8 +187,9 @@
         <span class="block font-medium">{option.label}</span>
         <span
           class={`block text-xs ${activePreset === option.id ? 'text-surface/70' : 'text-muted'}`}
-          >{option.hint}</span
         >
+          {option.hint}
+        </span>
       </button>
     {/each}
   </div>

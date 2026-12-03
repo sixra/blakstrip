@@ -481,25 +481,27 @@
   {:else}
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <span class="text-muted max-w-56 truncate text-sm">{fileName}</span>
-      <span class="text-muted text-xs">{rects.length} redaction{rects.length === 1 ? '' : 's'}</span
-      >
+      <span class="text-muted text-xs">
+        {rects.length} redaction{rects.length === 1 ? '' : 's'}
+      </span>
       <div class="ml-auto flex items-center gap-2">
-        <button class={btn} onclick={() => (history = undo(history))} disabled={!canUndo(history)}
-          >Undo</button
-        >
-        <button class={btn} onclick={() => (history = redo(history))} disabled={!canRedo(history)}
-          >Redo</button
-        >
+        <button class={btn} onclick={() => (history = undo(history))} disabled={!canUndo(history)}>
+          Undo
+        </button>
+        <button class={btn} onclick={() => (history = redo(history))} disabled={!canRedo(history)}>
+          Redo
+        </button>
         <button
           class="bg-redact text-surface rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           onclick={exportPdf}
           disabled={exporting}
-          >{exporting
+        >
+          {exporting
             ? `Exporting… ${exportStep}`
             : rects.length === 0
               ? 'Strip metadata'
-              : 'Export'}</button
-        >
+              : 'Export'}
+        </button>
         <button class={btn} onclick={reset}>New file</button>
       </div>
     </div>
@@ -540,8 +542,10 @@
       {#if searchMatches.length > 0}
         <button
           class="bg-warning-solid text-ink rounded-lg px-3 py-1.5 text-sm font-semibold transition hover:opacity-90"
-          onclick={redactAllMatches}>Redact all {searchMatches.length}</button
+          onclick={redactAllMatches}
         >
+          Redact all {searchMatches.length}
+        </button>
       {:else if noMatches}
         <span class="text-muted text-xs">No matches</span>
       {/if}
@@ -550,8 +554,9 @@
         onclick={applyToAllPages}
         disabled={pageRects.length === 0}
         title="Copy this page's redaction boxes onto every page (repeating headers/footers)"
-        >Apply page to all</button
       >
+        Apply page to all
+      </button>
       {#if auditReport && !hasTextLayer}
         <p id="no-text-layer-help" class="text-warning basis-full text-xs">
           This file has no text layer, so search can't find words. Draw boxes to redact instead.
@@ -620,8 +625,10 @@
                 e.stopPropagation();
                 deleteRect(r);
               }}
-              aria-label="Remove redaction">×</button
+              aria-label="Remove redaction"
             >
+              ×
+            </button>
           {/snippet}
           <div class="pointer-events-none absolute inset-0">
             {#each pageRects as r (r)}
@@ -637,15 +644,17 @@
         </div>
 
         <div class="text-muted mt-3 flex items-center justify-center gap-3 text-sm">
-          <button class={btn} onclick={() => goTo(currentPage - 1)} disabled={currentPage <= 1}
-            >Prev</button
-          >
+          <button class={btn} onclick={() => goTo(currentPage - 1)} disabled={currentPage <= 1}>
+            Prev
+          </button>
           <span>Page {currentPage} / {pageCount}</span>
           <button
             class={btn}
             onclick={() => goTo(currentPage + 1)}
-            disabled={currentPage >= pageCount}>Next</button
+            disabled={currentPage >= pageCount}
           >
+            Next
+          </button>
         </div>
       </div>
     </div>

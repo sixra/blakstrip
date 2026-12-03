@@ -25,12 +25,14 @@
           class={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${sevClass(f.severity)}`}
           aria-hidden="true"
         ></span>
-        <span
-          ><span class="sr-only">{f.severity === 'high' ? 'High' : 'Medium'} severity: </span><span
-            class="text-ink font-medium">{f.title}:</span
+        <span>
+          <span class="sr-only">{f.severity === 'high' ? 'High' : 'Medium'} severity: </span><span
+            class="text-ink font-medium"
           >
-          {f.detail}</span
-        >
+            {f.title}:
+          </span>
+          {f.detail}
+        </span>
       </li>
     {/each}
   </ul>

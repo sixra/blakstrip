@@ -82,8 +82,9 @@
             <p
               class="border-warning bg-warning-surface text-warning rounded-lg border px-3 py-2 text-sm"
             >
-              <strong>Also on {s.pages.length === 1 ? 'a page' : 'pages'} you didn't redact:</strong
-              >
+              <strong>
+                Also on {s.pages.length === 1 ? 'a page' : 'pages'} you didn't redact:
+              </strong>
               “{s.term}” is covered where you boxed it, but still readable on page
               {s.pages.join(', ')}. Redact it there too, or leave it if it isn't sensitive there.
             </p>
@@ -122,8 +123,10 @@
         <button class={btn} onclick={onCancel}>Cancel</button>
         <button
           class="bg-redact text-surface rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-90"
-          onclick={onDownload}>{report.clean ? 'Download redacted PDF' : 'Download anyway'}</button
+          onclick={onDownload}
         >
+          {report.clean ? 'Download redacted PDF' : 'Download anyway'}
+        </button>
       </div>
     </div>
   {/if}
