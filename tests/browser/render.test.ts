@@ -1,3 +1,4 @@
+import type { PDFPageProxy } from 'pdfjs-dist';
 import { describe, expect, it } from 'vitest';
 import {
   clampScale,
@@ -31,11 +32,11 @@ describe('render', () => {
   it('exposes a cancellable render task', async () => {
     const doc = await loadPdf(await makeTextPdf());
     const canvas = document.createElement('canvas');
-    // Starting a second render on the same canvas without cancelling the first
-    // throws in pdf.js; cancelling the first lets the second succeed.
+    // A cancelled render rejects and paints nothing. A later render on the same canvas still draws.
     const first = renderPageToCanvas(await doc.getPage(1), canvas, 400);
     first.cancel();
     await expect(first.promise).rejects.toThrow();
+    expect(canvas.width).toBe(300); // a new canvas's default width, so nothing was copied
     const second = renderPageToCanvas(await doc.getPage(1), canvas, 400);
     await expect(second.promise).resolves.toBeUndefined();
   });
@@ -64,6 +65,70 @@ describe('render', () => {
     const canvas = await renderWithDpr(2);
     expect(canvas.width).toBe(800); // 400 CSS px × dpr 2
     expect(canvas.style.width).toBe('400px');
+  });
+
+  it('sharpens the backing store by the pinch zoom while the CSS size stays put', async () => {
+    const doc = await loadPdf(await makeTextPdf());
+    const canvas = document.createElement('canvas');
+    await renderPageToCanvas(await doc.getPage(1), canvas, 400, 3).promise;
+    expect(canvas.width).toBe(1200); // 400 CSS px × zoom 3 at dpr 1
+    expect(canvas.style.width).toBe('400px');
+  });
+
+  it('keeps the previous picture on screen until a re-render has drawn the new one', async () => {
+    const doc = await loadPdf(await makeTextPdf());
+    const page = await doc.getPage(1);
+    const canvas = document.createElement('canvas');
+    await renderPageToCanvas(page, canvas, 400).promise;
+
+    const sharper = renderPageToCanvas(page, canvas, 400, 3);
+    // pdf.js paints the paper white and opaque, so a cleared canvas reads alpha 0 here.
+    const alpha = (): number => canvas.getContext('2d')!.getImageData(5, 5, 1, 1).data[3];
+    expect(canvas.width).toBe(400);
+    expect(alpha()).toBe(255);
+
+    await sharper.promise;
+    expect(canvas.width).toBe(1200);
+    expect(alpha()).toBe(255);
+  });
+
+  it('paints nothing when cancelled after pdf.js has already finished', async () => {
+    // A finished pdf.js task ignores cancel(), so the render itself must not copy its picture.
+    const finished = {
+      getViewport: ({ scale }: { scale: number }) => ({ width: 612 * scale, height: 792 * scale }),
+      render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
+    } as unknown as PDFPageProxy;
+    const canvas = document.createElement('canvas');
+    const late = renderPageToCanvas(finished, canvas, 400);
+    late.cancel();
+    await expect(late.promise).rejects.toThrow();
+    expect(canvas.width).toBe(300); // a new canvas's default width, so nothing was copied
+  });
+
+  it('takes its new size on screen at once, before the new picture is drawn', async () => {
+    const doc = await loadPdf(await makeTextPdf());
+    const page = await doc.getPage(1);
+    const canvas = document.createElement('canvas');
+    await renderPageToCanvas(page, canvas, 400).promise;
+
+    const narrower = renderPageToCanvas(page, canvas, 300);
+    // The overlay is sized from the canvas box, so it must match the page being drawn now.
+    expect(canvas.style.width).toBe('300px');
+    expect(canvas.style.height).toBe(`${Math.floor((792 * 300) / 612)}px`);
+    await narrower.promise;
+  });
+
+  it('caps a deep zoom at the canvas limits instead of blanking', async () => {
+    const doc = await loadPdf(await makeTextPdf());
+    const canvas = document.createElement('canvas');
+    await renderPageToCanvas(await doc.getPage(1), canvas, 400, 40).promise;
+    // A near-square page meets the 16.7M-pixel area limit before either side reaches 8192,
+    // and the render uses that budget rather than falling back to a soft one.
+    expect(canvas.width * canvas.height).toBeLessThanOrEqual(16_777_216);
+    expect(canvas.width * canvas.height).toBeGreaterThan(16_000_000);
+    expect(canvas.style.width).toBe('400px');
+    // Painted, not blank.
+    expect(canvas.getContext('2d')!.getImageData(5, 5, 1, 1).data[3]).toBe(255);
   });
 
   it('falls back to 1× when the device pixel ratio is unavailable', async () => {

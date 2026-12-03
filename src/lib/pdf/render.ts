@@ -1,6 +1,6 @@
 /**
  * pdf.js rendering, framework-free. Loads bytes with zero network, renders
- * pages to canvas (on-screen and offscreen for rasterization).
+ * pages to canvas (on-screen and detached for rasterization).
  */
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
@@ -52,12 +52,20 @@ export function clampScale(width: number, height: number, scale: number): number
   );
 }
 
+/** An on-screen render in progress. Await `promise` for the pixels, or `cancel()` it. */
+export interface PageRender {
+  promise: Promise<void>;
+  cancel(): void;
+}
+
 /**
  * Start rendering a page into an on-screen canvas fitted to `cssWidth` CSS
- * pixels, sharpened for HiDPI displays. Returns the live `RenderTask` so the
- * caller can `.cancel()` it before starting another render on the same canvas
- * (a second concurrent render throws). The canvas is sized synchronously; await
- * `task.promise` for the pixels.
+ * pixels, sharpened for HiDPI displays and for a browser pinch `zoom`, within the
+ * canvas ceilings (past them a deep zoom goes soft, never blank).
+ *
+ * pdf.js draws into a detached canvas, and the finished picture is copied onto
+ * `canvas` in one step. Resizing a canvas clears it, so drawing straight into it
+ * would blank the page for the whole render after every pinch.
  *
  * Only `canvas` is handed to pdf.js, never `canvasContext`: v6 documents the
  * latter as a back-compat path requiring `canvas: null`, and passing the canvas
@@ -66,22 +74,49 @@ export function clampScale(width: number, height: number, scale: number): number
 export function renderPageToCanvas(
   page: PDFPageProxy,
   canvas: HTMLCanvasElement,
-  cssWidth: number
-): RenderTask {
+  cssWidth: number,
+  zoom = 1
+): PageRender {
   const base = page.getViewport({ scale: 1 });
-  const scale = cssWidth / base.width;
-  const viewport = page.getViewport({ scale });
+  const viewport = page.getViewport({ scale: cssWidth / base.width });
   // This module only runs in the browser island, so window always exists.
-  const outputScale = window.devicePixelRatio || 1;
+  const outputScale = clampScale(
+    viewport.width,
+    viewport.height,
+    (window.devicePixelRatio || 1) * zoom
+  );
 
-  canvas.width = Math.floor(viewport.width * outputScale);
-  canvas.height = Math.floor(viewport.height * outputScale);
+  // Sized at once, as the overlay over the canvas takes its box from it. The old picture
+  // stretches to the new size until the new one is drawn.
   canvas.style.width = `${Math.floor(viewport.width)}px`;
   canvas.style.height = `${Math.floor(viewport.height)}px`;
 
+  const detached = document.createElement('canvas');
+  detached.width = Math.floor(viewport.width * outputScale);
+  detached.height = Math.floor(viewport.height * outputScale);
   const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
+  const task: RenderTask = page.render({ canvas: detached, viewport, transform });
+  // pdf.js may have finished already, so cancelling the task alone could still let this
+  // render copy its picture over a newer one.
+  let cancelled = false;
 
-  return page.render({ canvas, viewport, transform });
+  const promise = task.promise
+    .then(() => {
+      if (cancelled) throw new Error('Rendering cancelled');
+      canvas.width = detached.width;
+      canvas.height = detached.height;
+      canvas.getContext('2d')!.drawImage(detached, 0, 0);
+    })
+    .finally(() => {
+      detached.width = 0; // hand the detached canvas's memory back now, not at GC
+    });
+  return {
+    promise,
+    cancel: () => {
+      cancelled = true;
+      task.cancel();
+    },
+  };
 }
 
 /**

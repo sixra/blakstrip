@@ -1,11 +1,16 @@
 <script lang="ts">
-  import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+  import type { PDFDocumentProxy } from 'pdfjs-dist';
   import { onDestroy, type Snippet } from 'svelte';
   import { downloadBytes } from '@lib/download';
   import { canRedo, canUndo, commit as commitHistory, initHistory, redo, undo } from '@lib/history';
   import { formatBytes } from '@lib/media/compress';
   import { redactedFileName } from '@lib/pdf/download';
-  import { loadPdf, renderPageToCanvas, renderPageToImageCanvas } from '@lib/pdf/render';
+  import {
+    loadPdf,
+    renderPageToCanvas,
+    renderPageToImageCanvas,
+    type PageRender,
+  } from '@lib/pdf/render';
   import { collectRedactedText, searchDocumentRects } from '@lib/pdf/textlayer';
   import type { AuditReport, RedactionRect, VerifyReport } from '@lib/pdf/types';
   import { clearUnsaved, markUnsaved } from '@lib/unsaved';
@@ -41,7 +46,13 @@
   let overlayEl = $state<HTMLDivElement>();
   let viewerEl = $state<HTMLDivElement>();
   let renderToken = 0;
-  let renderTask: RenderTask | null = null;
+  let renderTask: PageRender | null = null;
+  // The file and page the canvas shows, so re-rendering the same page at a new zoom keeps the
+  // overlay open for drawing.
+  let shownPage = '';
+  // The zoom and pixel ratio the latest render started with. A settled pinch compares with these,
+  // since a render still in flight may yet replace the last finished one.
+  let renderFor = { zoom: 1, dpr: 1 };
   // Bumped every time the document changes, so slow fire-and-forget work
   // (thumbnails, audit) started for an old file can detect it's stale and stop.
   let docGeneration = 0;
@@ -194,23 +205,40 @@
     }
   }
 
+  function screenScale(): { zoom: number; dpr: number } {
+    return {
+      zoom: Math.max(1, window.visualViewport?.scale ?? 1),
+      dpr: window.devicePixelRatio || 1,
+    };
+  }
+
   async function renderCurrent() {
     if (!doc || !pageCanvas || !viewerEl) return;
     const token = (renderToken += 1);
-    pageRendered = false;
-    // Cancel a render still in flight on this canvas: pdf.js throws if a second
-    // render starts on the same canvas, which would leave pageRendered false and
-    // wedge the overlay (e.g. clicking Next twice on a slow page).
+    const pageKey = `${docGeneration}:${currentPage}`;
+    // A new page clears at once. The overlay already shows that page's redactions, and they
+    // must never sit over the previous page's picture.
+    if (pageKey !== shownPage) {
+      pageRendered = false;
+      shownPage = '';
+      pageCanvas.getContext('2d')?.clearRect(0, 0, pageCanvas.width, pageCanvas.height);
+    }
+    // Cancel a render still in flight. Once finished, it would copy its older picture over
+    // this one.
     renderTask?.cancel();
     renderTask = null;
     try {
       const page = await doc.getPage(currentPage);
       if (token !== renderToken) return; // a newer render superseded this one
       const target = Math.min(viewerEl.clientWidth, 900);
-      const task = renderPageToCanvas(page, pageCanvas, target);
+      renderFor = screenScale();
+      const task = renderPageToCanvas(page, pageCanvas, target, renderFor.zoom);
       renderTask = task;
       await task.promise;
-      if (token === renderToken) pageRendered = true;
+      if (token === renderToken) {
+        shownPage = pageKey;
+        pageRendered = true;
+      }
     } catch {
       // A superseded or cancelled render (page/file changed, or the doc was
       // destroyed mid-render); ignore, the latest render wins.
@@ -258,6 +286,28 @@
     };
   });
 
+  // Once a pinch or a browser zoom (Ctrl +) settles, draw the page again sharp. The on-screen
+  // keyboard also resizes the visual viewport, which needs no render.
+  $effect(() => {
+    const vv = window.visualViewport;
+    if (status !== 'ready' || !vv) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onChange = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const { zoom, dpr } = screenScale();
+        if (zoom !== renderFor.zoom || dpr !== renderFor.dpr) {
+          void renderCurrent();
+        }
+      }, 150);
+    };
+    vv.addEventListener('resize', onChange);
+    return () => {
+      clearTimeout(timer);
+      vv.removeEventListener('resize', onChange);
+    };
+  });
+
   // Tear down the last-open document's worker (and any in-flight render) when the
   // island unmounts, so navigating away doesn't leak a pdf.js worker thread.
   onDestroy(() => {
@@ -276,7 +326,18 @@
       y: clamp((e.clientY - r.top) / r.height),
     };
   }
+  // A second finger means a pinch or a two-finger pan, which the browser takes over
+  // (touch-action: pinch-zoom), so the redaction the first finger started is dropped.
+  function cancelDrag() {
+    if (!drawing) return;
+    drawing = false;
+    preview = null;
+  }
   function onPointerDown(e: PointerEvent) {
+    if (!e.isPrimary) {
+      cancelDrag();
+      return;
+    }
     if (!overlayEl || !pageRendered) return; // ignore drags before the page is drawn
     kbAuthoring = false; // a mouse drag cancels any in-progress keyboard box
     startPt = fractionsFromEvent(e);
@@ -285,7 +346,7 @@
     overlayEl.setPointerCapture(e.pointerId);
   }
   function onPointerMove(e: PointerEvent) {
-    if (!overlayEl) return;
+    if (!overlayEl || !e.isPrimary) return;
     const p = fractionsFromEvent(e);
     if (!drawing) {
       hoveredRect =
@@ -583,7 +644,7 @@
             <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
             <div
               bind:this={overlayEl}
-              class="absolute inset-0 cursor-crosshair touch-none"
+              class="absolute inset-0 cursor-crosshair touch-pinch-zoom"
               data-page-ready={pageRendered}
               data-testid="redact-overlay"
               role="application"
@@ -594,6 +655,7 @@
               onpointermove={onPointerMove}
               onpointerleave={() => (hoveredRect = null)}
               onpointerup={onPointerUp}
+              onpointercancel={cancelDrag}
               onkeydown={onOverlayKey}
             ></div>
             <p id="redact-kb-help" class="sr-only">
@@ -660,6 +722,10 @@
               disabled={currentPage >= pageCount}>Next</button
             >
           </div>
+          <!-- One finger draws here, so zooming and moving the page takes two. -->
+          <p class="text-muted hidden text-center text-[13px] any-pointer-coarse:block">
+            Two fingers to zoom and move.
+          </p>
         </div>
       </div>
 
