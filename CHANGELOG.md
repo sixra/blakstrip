@@ -14,10 +14,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- **Dependencies**: moved to pnpm 12.26.0 and updated every dependency. TypeScript stays on 6 until
-  `typescript-eslint` supports 7. The PWA plugins stay on 1, because `@vite-pwa/astro` 2 adds the
-  manifest icons to the precache a second time with different revisions, and Workbox throws on that
-  before the service worker installs.
+- **Dependencies**: moved to pnpm 12.26.0 and updated every dependency, `@vite-pwa/astro` to 2.
+  TypeScript stays on 6 until `typescript-eslint` supports 7. An installed app moves to the new
+  service worker through the usual update notice.
 
 ### Removed
 
