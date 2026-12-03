@@ -30,7 +30,7 @@
     "svelte",
     "pwa"
   ],
-  "packageManager": "pnpm@12.21.0",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=26"
   },
