@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PDFDocumentProxy } from 'pdfjs-dist';
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, onMount, type Snippet } from 'svelte';
   import { downloadBytes } from '@lib/download';
   import { canRedo, canUndo, commit as commitHistory, initHistory, redo, undo } from '@lib/history';
   import { formatBytes } from '@lib/media/compress';
@@ -18,6 +18,13 @@
   import DropZone from './DropZone.svelte';
   import PageThumbs from './PageThumbs.svelte';
   import VerifyDialog from './VerifyDialog.svelte';
+
+  interface Props {
+    /** A PDF to open as the tool mounts, such as one dropped on the home. */
+    file?: File;
+  }
+
+  const { file }: Props = $props();
 
   type Status = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -153,11 +160,18 @@
     doc = null;
     if (previous) void previous.loadingTask.destroy().catch(() => {}); // free the old pdf.js worker
     clearTransientState();
+    const gen = docGeneration;
     try {
       const buf = await file.arrayBuffer();
       // loadPdf owns the copy it hands to the worker, so this buffer stays ours.
       pristine = buf;
-      doc = await loadPdf(buf);
+      const opened = await loadPdf(buf);
+      // The island was unmounted while the file opened, so nothing else will free this worker.
+      if (gen !== docGeneration) {
+        void opened.loadingTask.destroy().catch(() => {});
+        return;
+      }
+      doc = opened;
       pageCount = doc.numPages;
       fileName = file.name;
       fileSize = file.size;
@@ -169,6 +183,7 @@
       void buildThumbs(doc);
       void runAudit();
     } catch (e) {
+      if (gen !== docGeneration) return;
       status = 'error';
       errorMsg = e instanceof Error ? e.message : String(e);
     }
@@ -308,11 +323,17 @@
     };
   });
 
-  // Tear down the last-open document's worker (and any in-flight render) when the
-  // island unmounts, so navigating away doesn't leak a pdf.js worker thread.
+  onMount(() => {
+    if (file) void openFile(file);
+  });
+
+  // Back on the home unmounts the island. Free the pdf.js worker (and any render in flight),
+  // including one for a file still opening, and drop the unsaved mark.
   onDestroy(() => {
     renderTask?.cancel();
+    docGeneration += 1;
     if (doc) void doc.loadingTask.destroy().catch(() => {});
+    clearUnsaved('pdf-redact');
   });
 
   // --- drawing rectangles on the overlay ---

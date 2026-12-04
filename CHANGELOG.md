@@ -70,6 +70,14 @@ All notable changes to this project are documented in this file. The format is b
   to check that nothing is uploaded; below it, a table lists every finding each tool made in the
   sample files and the sizes the compressor reached, row by row on a phone. The cards, the line
   above the heading and "Verify it yourself" are gone.
+- **Home, a file dropped or chosen**: the file opens its tool right there, picked from what the
+  file is, never its name. In "Pick by file type" and "Redact a PDF" a PDF opens Redact a PDF, and
+  in a photo tool's mode a photo opens that tool. The address becomes the tool's own and the page
+  shows what the tool's page shows, with the file open. Back returns to the home in the mode you
+  chose, without the file. Forward shows the tool waiting for a file, and a reload loads the
+  tool's page. A file the mode cannot open gets a red line under the zone that says why. The file
+  is held in memory only. The home fetches a tool only to open it, and the photo engine only to
+  check a file that might be a photo.
 
 ### Removed
 

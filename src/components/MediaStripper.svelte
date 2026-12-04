@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
   import { downloadBytes } from '@lib/download';
   import {
     inspectMedia,
@@ -16,6 +17,13 @@
   import FileToolbar from './FileToolbar.svelte';
   import FindingsList from './FindingsList.svelte';
   import PhotoWorkArea from './PhotoWorkArea.svelte';
+
+  interface Props {
+    /** A photo to open as the tool mounts, such as one dropped on the home. */
+    file?: File;
+  }
+
+  const { file }: Props = $props();
 
   type Status = 'idle' | 'error' | 'loaded' | 'done';
 
@@ -100,6 +108,13 @@
       errorMsg = describe(error);
     }
   }
+
+  onMount(() => {
+    if (file) void openFile(file);
+  });
+
+  // Back on the home unmounts the tool, which lets go of the photo as "Open another" does.
+  onDestroy(reset);
 
   function clean(): void {
     if (!original || !format) return;

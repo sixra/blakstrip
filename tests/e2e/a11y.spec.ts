@@ -20,6 +20,15 @@ test.describe('with reduced motion', () => {
       expect(results.violations).toEqual([]);
     });
   }
+
+  test('no accessibility violations with a tool opened in place on the home', async ({ page }) => {
+    const redactor = new RedactorPage(page);
+    await page.goto('/');
+    await redactor.uploadTextFixture();
+    await expect(page).toHaveURL('/pdf-redact');
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+  });
 });
 
 test('no accessibility violations with a document loaded', async ({ page }) => {

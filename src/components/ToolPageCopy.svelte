@@ -19,7 +19,8 @@
 
 <div class="flex flex-col gap-3">
   <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-    <h1 class="text-2xl/tight font-extrabold">{name}</h1>
+    <!-- Focusable by script only: the home moves focus here when it opens the tool in place. -->
+    <h1 id="tool-h1" tabindex="-1" class="text-2xl/tight font-extrabold">{name}</h1>
     <p class="text-muted text-sm">{intro}</p>
   </div>
   {@render children()}

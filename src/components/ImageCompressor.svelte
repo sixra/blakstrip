@@ -1,10 +1,18 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
   import { mimeTypeFor, requireFormat, type MediaFormat } from '@lib/media';
   import { formatBytes } from '@lib/media/compress';
   import { clearUnsaved, markUnsaved } from '@lib/unsaved';
   import CompressPanel from './CompressPanel.svelte';
   import DropZone from './DropZone.svelte';
   import FileToolbar from './FileToolbar.svelte';
+
+  interface Props {
+    /** A photo to open as the tool mounts, such as one dropped on the home. */
+    file?: File;
+  }
+
+  const { file }: Props = $props();
 
   type Status = 'idle' | 'error' | 'loaded';
 
@@ -77,6 +85,13 @@
       errorMsg = describe(error);
     }
   }
+
+  onMount(() => {
+    if (file) void openFile(file);
+  });
+
+  // Back on the home unmounts the tool, which lets go of the photo as "Open another" does.
+  onDestroy(reset);
 
   const liveStatus = $derived(status === 'loaded' ? `Opened ${fileName}. Compressing.` : '');
 </script>
