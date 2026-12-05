@@ -91,6 +91,10 @@ All notable changes to this project are documented in this file. The format is b
 - **Wordmark**: the header draws the name in the site's own type: the dark logo square with its
   white "b", then "blak", then "strip" on a light yellow mark. Hovering it, or reaching it with Tab,
   turns "strip" into a solid black bar, so the name shows what the site does.
+- **Icons and link preview**: the tab icon and the installed app's icon are a dark "b" on a yellow
+  square, readable at tab size. On Android the icon fills the launcher's shape without cutting the
+  "b". A link to blakstrip shown in a chat or a post shows the new wordmark and its lines in the
+  site's own type and colours.
 
 ### Removed
 

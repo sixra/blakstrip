@@ -125,17 +125,17 @@ production build (`pnpm build && pnpm preview`), not in `pnpm dev`.
 
 ## Scripts
 
-| Command                                  | What it does                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`                               | Astro dev server                                                      |
-| `pnpm build` / `pnpm preview`            | production build / preview (CSP + PWA only exist here)                |
-| `pnpm test` / `pnpm test:coverage`       | Vitest (browser + node); coverage is gated at 100% on `src/lib/**`    |
-| `pnpm test:e2e`                          | Playwright redaction flow + axe accessibility checks                  |
-| `pnpm lint` / `pnpm format` / `pnpm fix` | ESLint / Prettier / both                                              |
-| `pnpm type-check`                        | `astro check`                                                         |
-| `pnpm validate`                          | format:check + lint + type-check + build                              |
-| `pnpm verify`                            | test:coverage + build + test:e2e (run by the pre-push hook on `main`) |
-| `pnpm gen:icons` / `pnpm gen:fixtures`   | regenerate the social card / the test PDFs and the sample photo       |
+| Command                                  | What it does                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm dev`                               | Astro dev server                                                              |
+| `pnpm build` / `pnpm preview`            | production build / preview (CSP + PWA only exist here)                        |
+| `pnpm test` / `pnpm test:coverage`       | Vitest (browser + node); coverage is gated at 100% on `src/lib/**`            |
+| `pnpm test:e2e`                          | Playwright redaction flow + axe accessibility checks                          |
+| `pnpm lint` / `pnpm format` / `pnpm fix` | ESLint / Prettier / both                                                      |
+| `pnpm type-check`                        | `astro check`                                                                 |
+| `pnpm validate`                          | format:check + lint + type-check + build                                      |
+| `pnpm verify`                            | test:coverage + build + test:e2e (run by the pre-push hook on `main`)         |
+| `pnpm gen:icons` / `pnpm gen:fixtures`   | regenerate the icons and the social card / the test PDFs and the sample photo |
 
 Regenerating the sample photo changes the sizes the home's table quotes, so follow
 `pnpm gen:fixtures` with:

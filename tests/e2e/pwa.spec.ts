@@ -1,4 +1,65 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import sharp from 'sharp';
+import { PALETTE } from '../support/palette';
+
+interface ManifestIcon {
+  src: string;
+  sizes: string;
+  type: string;
+  purpose?: string;
+}
+
+const manifestIcons = async (request: APIRequestContext): Promise<ManifestIcon[]> =>
+  ((await (await request.get('/manifest.webmanifest')).json()) as { icons: ManifestIcon[] }).icons;
+
+// A launcher crops a maskable icon to its own shape. A cropped plain icon loses its rounded
+// corners and the edge of the "b", so the maskable one is its own file.
+test('the manifest lists two plain icons and a separate maskable one', async ({ request }) => {
+  const icons = await manifestIcons(request);
+  const any = icons.filter((icon) => (icon.purpose ?? 'any') === 'any');
+  const maskable = icons.filter((icon) => icon.purpose === 'maskable');
+
+  expect(any.map((icon) => icon.sizes)).toEqual(['192x192', '512x512']);
+  expect(maskable.map((icon) => icon.sizes)).toEqual(['512x512']);
+  expect(any.map((icon) => icon.src)).not.toContain(maskable[0].src);
+
+  for (const { src, sizes, type } of icons) {
+    const response = await request.get(src);
+    expect(response.status(), src).toBe(200);
+    const meta = await sharp(await response.body()).metadata();
+    expect(`image/${meta.format}`, src).toBe(type);
+    expect(`${meta.width}x${meta.height}`, src).toBe(sizes);
+  }
+});
+
+test('the maskable icon is Sunflower to its edges, with the "b" inside the safe zone', async ({
+  request,
+}) => {
+  const [r, g, b] = PALETTE.get('sun')!;
+
+  const maskable = (await manifestIcons(request)).find((icon) => icon.purpose === 'maskable')!;
+  const { data, info } = await sharp(await (await request.get(maskable.src)).body())
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  // The safe zone is the circle of radius 40% of the icon at its centre (W3C Manifest, purpose
+  // "maskable"). Outside it, every pixel is opaque Sunflower. Inside it, the "b" is drawn.
+  const centre = info.width / 2;
+  let outsideOff = 0;
+  let inside = 0;
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      const i = (y * info.width + x) * 4;
+      const isSun = data[i] === r && data[i + 1] === g && data[i + 2] === b && data[i + 3] === 255;
+      if (Math.hypot(x + 0.5 - centre, y + 0.5 - centre) > 0.4 * info.width) {
+        if (!isSun) outsideOff++;
+      } else if (!isSun) inside++;
+    }
+  }
+  expect(outsideOff, 'pixels outside the safe zone that are not Sunflower').toBe(0);
+  expect(inside, 'the "b" inside the safe zone').toBeGreaterThan(0);
+});
 
 // The offline promise is load-bearing marketing ("turn off your wifi and it still
 // works"), and it hinges on one glob extension. pdf.js ships its worker as .mjs, so

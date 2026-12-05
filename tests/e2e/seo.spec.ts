@@ -9,6 +9,7 @@
  * Fetched rather than rendered: these are static tags, so a browser adds nothing.
  */
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import { TOOLS } from '../../src/config/tools';
 
 const attr = (html: string, selector: string): string | undefined =>
@@ -96,6 +97,69 @@ test('the theme colour on every page and in the manifest is the ground, #e8e9ec'
   };
   expect(manifest.theme_color).toBe('#e8e9ec');
   expect(manifest.background_color).toBe('#e8e9ec');
+});
+
+/** Each `<link>` in the page, as its attributes. */
+const links = (html: string): Record<string, string>[] =>
+  [...html.matchAll(/<link\s([^>]*)>/g)].map(([, attrs]) =>
+    Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]))
+  );
+
+test('every page links the SVG icon beside its ICO, PNG and touch icons', async ({ request }) => {
+  for (const route of ROUTES) {
+    // Google Search lists no SVG among its favicon formats, so the ICO and PNGs stay.
+    expect(links(await (await request.get(route)).text())).toEqual(
+      expect.arrayContaining([
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
+        { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ])
+    );
+  }
+});
+
+test('every icon the head links is served at its size', async ({ request }) => {
+  const icons = links(await (await request.get('/')).text()).filter((link) =>
+    ['icon', 'apple-touch-icon'].includes(link.rel ?? '')
+  );
+  expect(icons).toHaveLength(5);
+
+  for (const { href, sizes, type } of icons) {
+    const response = await request.get(href);
+    expect(response.status(), href).toBe(200);
+    const body = await response.body();
+
+    if (href.endsWith('.svg')) {
+      expect(response.headers()['content-type']).toContain(type);
+      expect(body.toString(), href).toMatch(/viewBox="0 0 (\d+) \1"/);
+    } else if (href.endsWith('.ico')) {
+      // The ICO's directory names the PNGs it holds, each of which has to decode at its size.
+      expect(body.readUInt16LE(2), 'an icon resource').toBe(1);
+      const held: string[] = [];
+      for (let i = 0; i < body.readUInt16LE(4); i++) {
+        const entry = 6 + i * 16;
+        const size = body.readUInt32LE(entry + 8);
+        const png = body.subarray(body.readUInt32LE(entry + 12)).subarray(0, size);
+        const { format, width, height } = await sharp(png).metadata();
+        expect(format).toBe('png');
+        expect([width, height]).toEqual([body[entry] || 256, body[entry + 1] || 256]);
+        held.push(`${width}x${height}`);
+      }
+      expect(held).toEqual(['16x16', '32x32']);
+    } else {
+      // The head gives the touch icon no size. 180 is the size Apple asks for.
+      const meta = await sharp(body).metadata();
+      expect(`${meta.width}x${meta.height}`, href).toBe(sizes ?? '180x180');
+    }
+  }
+});
+
+// iOS rounds the touch icon itself and paints a transparent corner black.
+test('the touch icon is opaque', async ({ request }) => {
+  const body = await (await request.get('/apple-touch-icon.png')).body();
+  expect((await sharp(body).stats()).isOpaque).toBe(true);
 });
 
 test('an unknown address answers 404 with a page search engines skip', async ({ request }) => {

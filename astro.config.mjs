@@ -153,8 +153,10 @@ export default defineConfig({
         icons: [
           { src: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/android-chrome-512x512.png', sizes: '512x512', type: 'image/png' },
+          // A launcher crops this one to its own shape. So it is its own file, which fills the
+          // square and keeps the "b" inside the safe zone (scripts/gen-icons.mjs).
           {
-            src: '/android-chrome-512x512.png',
+            src: '/maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

@@ -11,20 +11,12 @@
  * at the end break a page once per rule and expect the break reported, so a rule that has
  * quietly stopped measuring anything fails there.
  */
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { SAMPLE_PHOTO } from '../support/fixtures';
+import { PALETTE } from '../support/palette';
 import { RedactorPage } from './pages/RedactorPage';
 
-const css = readFileSync(new URL('../../src/styles/global.css', import.meta.url), 'utf8');
-const rgbOf = (hex: string): string =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
-const TOKENS = new Map(
-  [...css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6});/gi)].map(([, name, hex]) => [
-    name,
-    rgbOf(hex),
-  ])
-);
+const TOKENS = new Map([...PALETTE].map(([name, rgb]) => [name, rgb.join(', ')]));
 
 // The one main action of each screen, by its words.
 const MAIN_ACTIONS = [
