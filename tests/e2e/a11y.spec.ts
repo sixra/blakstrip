@@ -39,6 +39,22 @@ test.describe('with reduced motion', () => {
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations).toEqual([]);
   });
+
+  test('no accessibility violations with the Back dialog open on the home', async ({ page }) => {
+    const redactor = new RedactorPage(page);
+    await page.goto('/');
+    await redactor.uploadTextFixture();
+    await expect(page).toHaveURL('/pdf-redact');
+    await redactor.drawBoxByKeyboard();
+    await expect(page.getByText('1 box placed on page 1')).toBeVisible();
+    await page.goBack();
+    // By its name, which this axe run does not check: aria-dialog-name is a best-practice rule,
+    // not a WCAG one, and it looks only at role="dialog", not at a native <dialog>.
+    const dialog = page.getByRole('dialog', { name: 'Leave this PDF?' });
+    await expect(dialog.getByRole('button', { name: 'Stay' })).toBeFocused();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+  });
 });
 
 test('no accessibility violations with a document loaded', async ({ page }) => {

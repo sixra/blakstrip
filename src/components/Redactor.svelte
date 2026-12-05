@@ -265,9 +265,15 @@
   // about to redact. Not after a download of exactly this set, though: warning
   // about work the user just saved is how people learn to dismiss the prompt.
   // Identity comparison is enough because every commit makes a new array.
-  const hasUnsavedWork = $derived(rects.length > 0 && rects !== downloadedRects);
+  const undownloaded = $derived(rects.length > 0 && rects !== downloadedRects);
+
+  /** For the home: Back there leaves no page, so it raises no `beforeunload` and asks this. */
+  export function holdsUndownloaded(): boolean {
+    return undownloaded;
+  }
+
   $effect(() => {
-    if (!hasUnsavedWork) return;
+    if (!undownloaded) return;
     const warn = (e: BeforeUnloadEvent): void => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);

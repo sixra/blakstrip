@@ -84,6 +84,10 @@ All notable changes to this project are documented in this file. The format is b
   Opened in a new tab, they open the tool's page without it. The question adds no step to the
   browser's history, so Back from the tool returns to the home. "Open another" or another mode lets
   the photo go, and a new file dropped on the question is checked again.
+- **Home, Back from a PDF with boxes not downloaded**: Back asks "Leave this PDF?" before it drops
+  the work, as leaving Redact a PDF's own page already did. "Stay" keeps the PDF and its boxes,
+  and so do Escape and Forward. "Leave" returns to the home. Once the boxes are downloaded, and
+  from a photo tool, Back goes straight home.
 
 ### Removed
 

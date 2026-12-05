@@ -3,6 +3,7 @@
   import { toolFor, TOOLS, type ToolHref } from '../config/tools';
   import { dropFile } from '../lib/drop-file';
   import { HEAD_BYTES, toolForFile } from '../lib/tool-for-file';
+  import LeaveDialog from './LeaveDialog.svelte';
 
   interface Props {
     /** The sample run, which the page renders at build time, inside the zone. */
@@ -62,9 +63,15 @@
     },
   ];
 
+  /** What a tool tells the home. Only the redactor answers, since Back asks only about
+   * redactions. The photo tools' results go without asking. */
+  interface ToolExports {
+    holdsUndownloaded?: () => boolean;
+  }
+
   type ToolView = [
     copy: { default: Component<{ children: Snippet }> },
-    tool: { default: Component<{ file?: File }> },
+    tool: { default: Component<{ file?: File }, ToolExports> },
   ];
 
   // Each tool's page copy and island, loaded only once the home opens that tool.
@@ -84,6 +91,10 @@
   let question = $state.raw<{ file: File; thumbnail: string; meta: string }>();
   /** The tool opened in place and its file. After Forward it has no file. */
   let opened = $state.raw<{ view: ToolView; file?: File }>();
+  /** The open tool's instance, for what it tells the home. */
+  let island = $state.raw<ToolExports>();
+  /** Back came while the tool held work not downloaded, and the dialog asks whether to leave. */
+  let asking = $state(false);
   /** The address the view stands for. A tool's, from Forward on, while its code still loads. */
   let shown = $state<ToolHref | '/'>('/');
   // Counted up by every step that replaces the view, so a slow one overtaken by a later one drops
@@ -240,12 +251,36 @@
     if (focus) document.getElementById('home-h1')?.focus();
   }
 
-  // Back from a tool opened in place goes to the home. Forward opens the tool again, without the
-  // file, as a reload of its address would.
+  function stay(): void {
+    if (!asking) return;
+    asking = false;
+    // Back left the home's address. Push the tool's address again, unless Forward already did.
+    // pushState drops the entries after this one, such as a fragment the skip link added.
+    if (location.pathname !== shown) history.pushState(null, '', shown);
+  }
+
+  // Goes on with the Back the dialog held up.
+  function leave(): void {
+    asking = false;
+    attempt += 1;
+    void showHome();
+  }
+
+  // Back from a tool opened in place goes to the home. While the redactor holds redactions not
+  // downloaded, it asks first. Forward opens the tool again, without the file, as a reload of its
+  // address would.
   async function onpopstate(): Promise<void> {
     const href = TOOLS.find((tool) => tool.href === location.pathname)?.href ?? '/';
-    // A link to a fragment, such as the skip link, also fires popstate. The view stays.
-    if (href === shown) return;
+    // A link to a fragment, such as the skip link, also fires popstate. The view stays. Forward
+    // while the dialog asks comes back to the tool, so it answers Stay.
+    if (href === shown) {
+      stay();
+      return;
+    }
+    if (href === '/' && island?.holdsUndownloaded?.()) {
+      asking = true;
+      return;
+    }
     const mine = (attempt += 1);
     if (href === '/') {
       await showHome();
@@ -266,6 +301,8 @@
 </script>
 
 <svelte:window {onpopstate} />
+
+<LeaveDialog open={asking} onStay={stay} onLeave={leave} />
 
 <!-- Hidden, not unmounted, while a tool is open: the run, the rail and the table are the page's
      HTML, which this island cannot render again. -->
@@ -391,5 +428,5 @@
 </div>
 {#if opened}
   {@const [{ default: Copy }, { default: Tool }] = opened.view}
-  <Copy><Tool file={opened.file} /></Copy>
+  <Copy><Tool bind:this={island} file={opened.file} /></Copy>
 {/if}

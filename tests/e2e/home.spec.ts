@@ -607,7 +607,9 @@ test.describe('a file opened in place', () => {
     expectFinalState(await runState(page));
   });
 
-  test('Back lets go of the photo: every object URL the tool made is revoked', async ({ page }) => {
+  test('Back from a photo tool asks nothing and lets go of the photo: every object URL is revoked', async ({
+    page,
+  }) => {
     const liveUrls = await trackObjectUrls(page);
 
     for (const { mode, done } of [
@@ -622,6 +624,7 @@ test.describe('a file opened in place', () => {
       expect(await liveUrls(), mode).toBeGreaterThan(0);
       await page.goBack();
       await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+      await expect(page.getByRole('dialog', { name: 'Leave this PDF?' })).toHaveCount(0);
       expect(await liveUrls(), mode).toBe(0);
     }
   });
@@ -826,6 +829,141 @@ test.describe('a file opened in place', () => {
         'https://blakstrip.com/pdf-redact'
       );
     });
+  });
+});
+
+test.describe('Back with boxes not downloaded', () => {
+  const LEAVE = 'Leave this PDF?';
+  const PLACED = '1 box placed on page 1';
+
+  /** Opens the sample PDF on the home and places one box, which is not downloaded. */
+  async function placeBox(page: Page): Promise<RedactorPage> {
+    const redactor = new RedactorPage(page);
+    await page.goto('/');
+    await redactor.uploadTextFixture();
+    await expect(page).toHaveURL('/pdf-redact');
+    await redactor.drawBoxByKeyboard();
+    await expect(page.getByText(PLACED)).toBeVisible();
+    return redactor;
+  }
+
+  test('asks "Leave this PDF?" with focus on Stay, and the tool stays in view', async ({
+    page,
+  }) => {
+    await placeBox(page);
+    await page.goBack();
+
+    const dialog = page.getByRole('dialog', { name: LEAVE });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByText(
+        'The boxes you placed have not been downloaded. Leaving drops the PDF and the boxes.'
+      )
+    ).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Stay' })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Leave' })).toBeVisible();
+    // Behind the modal dialog, so read as text rather than by role.
+    await expect(page.getByText('text-secrets.pdf')).toBeVisible();
+    await expect(page.getByText(PLACED)).toBeVisible();
+    await expect(page.getByText(HOME_H1)).toBeHidden();
+  });
+
+  for (const { how, stay } of [
+    {
+      how: 'Stay',
+      stay: (page: Page) =>
+        page.getByRole('dialog', { name: LEAVE }).getByRole('button', { name: 'Stay' }).click(),
+    },
+    { how: 'Escape', stay: (page: Page) => page.keyboard.press('Escape') },
+    { how: 'Forward', stay: (page: Page) => page.goForward() },
+  ]) {
+    test(`${how} keeps /pdf-redact with the box, without adding a history entry`, async ({
+      page,
+    }) => {
+      const tool = toolFor('/pdf-redact');
+      await placeBox(page);
+      const entries = await page.evaluate(() => history.length);
+      await page.goBack();
+      await expect(page.getByRole('dialog', { name: LEAVE })).toBeVisible();
+
+      await stay(page);
+      await expect(page.getByRole('dialog', { name: LEAVE })).toHaveCount(0);
+      await expect(page).toHaveURL(tool.href);
+      await expect(page).toHaveTitle(tool.title);
+      await expectNav(page, 'PDF');
+      await expect(page.getByText('text-secrets.pdf')).toBeVisible();
+      await expect(page.getByText(PLACED)).toBeVisible();
+      expect(await page.evaluate(() => history.length)).toBe(entries);
+
+      // The entry put back is the tool's: Back asks again.
+      await page.goBack();
+      await expect(page.getByRole('dialog', { name: LEAVE })).toBeVisible();
+    });
+  }
+
+  test('Back to a fragment entry focuses Stay, a second Back keeps asking, and Stay keeps the PDF', async ({
+    page,
+  }) => {
+    const redactor = new RedactorPage(page);
+    // The skip link adds a second entry on the home, so a second Back stays in the document.
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Skip to content' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/#main');
+    await redactor.uploadTextFixture();
+    await expect(page).toHaveURL('/pdf-redact');
+    await redactor.drawBoxByKeyboard();
+    await expect(page.getByText(PLACED)).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL('/#main');
+    // The fragment entry moves focus to the page after popstate, and Stay still ends up with it.
+    await expect(
+      page.getByRole('dialog', { name: LEAVE }).getByRole('button', { name: 'Stay' })
+    ).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('dialog', { name: LEAVE })).toBeVisible();
+
+    await page.getByRole('dialog', { name: LEAVE }).getByRole('button', { name: 'Stay' }).click();
+    await expect(page).toHaveURL('/pdf-redact');
+    await expect(page.getByText(PLACED)).toBeVisible();
+  });
+
+  test('Leave returns to the idle home and drops the PDF', async ({ page }) => {
+    const tool = toolFor('/pdf-redact');
+    await page.goto('/');
+    const homeTitle = await page.title();
+    await placeBox(page);
+    await page.goBack();
+
+    await page.getByRole('dialog', { name: LEAVE }).getByRole('button', { name: 'Leave' }).click();
+    await expect(page.getByRole('dialog', { name: LEAVE })).toHaveCount(0);
+    await expect(page).toHaveURL('/');
+    await expect(page).toHaveTitle(homeTitle);
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expectNav(page);
+    await expect(page.getByRole('heading', { level: 1, name: tool.name })).toHaveCount(0);
+    await expect(page.getByText('text-secrets.pdf')).toHaveCount(0);
+
+    // Forward opens the tool without the file, so it has nothing to ask about.
+    await page.goForward();
+    await expect(page.getByText('Choose a PDF file')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expect(page.getByRole('dialog', { name: LEAVE })).toHaveCount(0);
+  });
+
+  test('after downloading the boxes placed, Back goes home without asking', async ({ page }) => {
+    const redactor = await placeBox(page);
+    await redactor.export();
+    await redactor.downloadFromDialog();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expect(page.getByRole('dialog', { name: LEAVE })).toHaveCount(0);
   });
 });
 
