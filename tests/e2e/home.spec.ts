@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { toolFor, TOOLS } from '../../src/config/tools';
 import { formatBytes, percentSaved, PRESETS } from '../../src/lib/media/compress';
 import { SAMPLE_PHOTO, SECRETS_PDF } from '../support/fixtures';
@@ -397,6 +397,64 @@ async function expectNav(page: Page, current?: string): Promise<void> {
   }
 }
 
+interface Dropped {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+}
+
+/** Drops `files` on `zone` as one real `drop` event, the way a file dragged from the desktop lands. */
+async function dropOn(zone: Locator, files: Dropped[]): Promise<void> {
+  const encoded = files.map(({ name, mimeType, buffer }) => ({
+    name,
+    type: mimeType,
+    base64: buffer.toString('base64'),
+  }));
+  await zone.evaluate((element, files) => {
+    const transfer = new DataTransfer();
+    for (const { name, type, base64 } of files) {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      transfer.items.add(new File([bytes], name, { type }));
+    }
+    element.dispatchEvent(
+      new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true })
+    );
+  }, encoded);
+}
+
+/**
+ * Opens the redactor in place, goes Back and reloads `/`. Forward then stays in the same document,
+ * which has to fetch the tool's code again.
+ */
+async function reloadBeforeForward(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.getByLabel('Choose a file').setInputFiles(SECRETS_PDF);
+  await expect(page).toHaveURL('/pdf-redact');
+  await page.goBack();
+  await page.reload();
+}
+
+/** Counts the object URLs the page has made and not revoked. Call before the page loads. */
+async function trackObjectUrls(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const live = new Set<string>();
+    const createObjectURL = URL.createObjectURL.bind(URL);
+    const revokeObjectURL = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (object) => {
+      const url = createObjectURL(object);
+      live.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => {
+      live.delete(url);
+      revokeObjectURL(url);
+    };
+    Object.assign(window, { liveObjectUrls: live });
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { liveObjectUrls: Set<string> }).liveObjectUrls.size);
+}
+
 test.describe('a file opened in place', () => {
   test('a PDF in "Pick by file type" opens the redactor in place', async ({ page }) => {
     const tool = toolFor('/pdf-redact');
@@ -550,25 +608,7 @@ test.describe('a file opened in place', () => {
   });
 
   test('Back lets go of the photo: every object URL the tool made is revoked', async ({ page }) => {
-    await page.addInitScript(() => {
-      const live = new Set<string>();
-      const createObjectURL = URL.createObjectURL.bind(URL);
-      const revokeObjectURL = URL.revokeObjectURL.bind(URL);
-      URL.createObjectURL = (object) => {
-        const url = createObjectURL(object);
-        live.add(url);
-        return url;
-      };
-      URL.revokeObjectURL = (url) => {
-        live.delete(url);
-        revokeObjectURL(url);
-      };
-      Object.assign(window, { liveObjectUrls: live });
-    });
-    const liveUrls = (): Promise<number> =>
-      page.evaluate(
-        () => (window as unknown as { liveObjectUrls: Set<string> }).liveObjectUrls.size
-      );
+    const liveUrls = await trackObjectUrls(page);
 
     for (const { mode, done } of [
       { mode: 'Remove image metadata', done: 'Download the clean file' },
@@ -624,26 +664,18 @@ test.describe('a file opened in place', () => {
 
   test('two files dropped at once open the first', async ({ page }) => {
     await page.goto('/');
-    const files = await Promise.all(
-      [
-        { path: SECRETS_PDF, type: 'application/pdf' },
-        { path: SAMPLE_PHOTO, type: 'image/jpeg' },
-      ].map(async ({ path, type }) => ({
-        name: basename(path),
-        type,
-        base64: (await readFile(path)).toString('base64'),
-      }))
-    );
-    await page.getByRole('region', { name: HOME_H1 }).evaluate((zone, files) => {
-      const transfer = new DataTransfer();
-      for (const { name, type, base64 } of files) {
-        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-        transfer.items.add(new File([bytes], name, { type }));
-      }
-      zone.dispatchEvent(
-        new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true })
-      );
-    }, files);
+    await dropOn(page.getByRole('region', { name: HOME_H1 }), [
+      {
+        name: basename(SECRETS_PDF),
+        mimeType: 'application/pdf',
+        buffer: await readFile(SECRETS_PDF),
+      },
+      {
+        name: basename(SAMPLE_PHOTO),
+        mimeType: 'image/jpeg',
+        buffer: await readFile(SAMPLE_PHOTO),
+      },
+    ]);
     await expect(page).toHaveURL('/pdf-redact');
     await expect(page.getByText('text-secrets.pdf')).toBeVisible();
   });
@@ -767,14 +799,6 @@ test.describe('a file opened in place', () => {
     });
 
     /** Opens a PDF in place, goes Back and reloads, so Forward has to fetch the tool's code. */
-    async function reloadBeforeForward(page: Page): Promise<void> {
-      await page.goto('/');
-      await page.getByLabel('Choose a file').setInputFiles(SECRETS_PDF);
-      await expect(page).toHaveURL('/pdf-redact');
-      await page.goBack();
-      await page.reload();
-    }
-
     test('Forward hides the home until the tool has loaded, so nothing is dropped on it', async ({
       page,
       context,
@@ -801,6 +825,262 @@ test.describe('a file opened in place', () => {
         'href',
         'https://blakstrip.com/pdf-redact'
       );
+    });
+  });
+});
+
+test.describe('the photo question', () => {
+  const QUESTION = 'What do you want to do with this photo?';
+  const CHOICES = [
+    {
+      href: '/media-strip',
+      line: 'Removes any location, camera or time stored in it. The picture is untouched.',
+    },
+    {
+      href: '/image-compress',
+      line: 'Makes the file smaller. What you download carries no metadata either.',
+    },
+  ] as const;
+
+  test('a photo in "Pick by file type" shows the photo question in the zone, with no history entry', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const entries = await page.evaluate(() => history.length);
+    await page.getByLabel('Choose a file').setInputFiles(SAMPLE_PHOTO);
+
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toBeFocused();
+    await expect(page).toHaveURL('/');
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+    await expect(page.getByRole('tab', { selected: true })).toHaveText('Pick by file type');
+    await expect(page.getByRole('region', { name: 'Why it is safe' })).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+    await expect(page.getByRole('heading', { name: HOME_H1 })).toBeHidden();
+    await expect(page.getByRole('list', { name: RUN_LIST })).toBeHidden();
+
+    const zone = page.getByRole('region', { name: QUESTION });
+    await expect(zone.getByText('sample-photo.jpg', { exact: true })).toBeVisible();
+    await expect(zone.getByText('JPEG, 506.6 KB, never uploaded', { exact: true })).toBeVisible();
+    // The thumbnail is the photo itself, so it has nothing to say that the name does not.
+    const thumbnail = zone.locator('img');
+    await expect(thumbnail).toHaveAttribute('alt', '');
+    await expect(thumbnail).toHaveAttribute('src', /^blob:/);
+    expect(await thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+    for (const { href, line } of CHOICES) {
+      const link = zone.getByRole('link', { name: toolFor(href).name });
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link).toHaveText(`${toolFor(href).name} ${line}`);
+    }
+  });
+
+  test('the bytes decide, so a PDF named notes.txt opens the redactor and a JPEG named photo.pdf asks', async ({
+    page,
+  }) => {
+    const pdf = await readFile(SECRETS_PDF);
+    await chooseOnHome(page, { name: 'notes.txt', mimeType: 'text/plain', buffer: pdf });
+    await expect(page).toHaveURL('/pdf-redact');
+    await expect(page.getByText('notes.txt')).toBeVisible();
+
+    const jpeg = await readFile(SAMPLE_PHOTO);
+    await chooseOnHome(page, { name: 'photo.pdf', mimeType: 'application/pdf', buffer: jpeg });
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toBeFocused();
+    await expect(page.getByText('photo.pdf', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL('/');
+  });
+
+  test('"Compress an image" opens the compressor in place with the photo, and Back goes to the idle home', async ({
+    page,
+  }) => {
+    const tool = toolFor('/image-compress');
+    await page.goto('/');
+    const entries = await page.evaluate(() => history.length);
+    await page.getByLabel('Choose a file').setInputFiles(SAMPLE_PHOTO);
+    // In the zone, since the table under it links each tool by the same name.
+    await page
+      .getByRole('region', { name: QUESTION })
+      .getByRole('link', { name: tool.name })
+      .click();
+
+    await expect(page).toHaveURL(tool.href);
+    await expect(page).toHaveTitle(tool.title);
+    await expect(page.getByRole('heading', { level: 1, name: tool.name })).toBeFocused();
+    await expectNav(page, 'Compress');
+    await expect(page.getByText('sample-photo.jpg', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toHaveCount(0);
+    await expect(page.getByText('Drop a PDF or a photo')).toBeVisible();
+  });
+
+  test('a choice opened in a new tab goes to the tool page, without the photo', async ({
+    page,
+    context,
+  }) => {
+    const tool = toolFor('/media-strip');
+    await chooseOnHome(page, SAMPLE_PHOTO);
+    const opened = context.waitForEvent('page');
+    await page
+      .getByRole('region', { name: QUESTION })
+      .getByRole('link', { name: tool.name })
+      .click({ modifiers: ['ControlOrMeta'] });
+    const tab = await opened;
+
+    await expect(tab).toHaveURL(tool.href);
+    await expect(tab.getByText('Choose a photo')).toBeVisible();
+    await expect(tab.getByText('sample-photo.jpg')).toHaveCount(0);
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toBeVisible();
+  });
+
+  test('"Open another" returns to the idle zone, lets go of the photo and focuses the h1', async ({
+    page,
+  }) => {
+    const liveUrls = await trackObjectUrls(page);
+    await chooseOnHome(page, SAMPLE_PHOTO);
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toBeFocused();
+    expect(await liveUrls()).toBe(1);
+
+    await page.getByRole('button', { name: 'Open another' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toHaveCount(0);
+    await expect(page.getByText('Drop a PDF or a photo')).toBeVisible();
+    await expect(page).toHaveURL('/');
+    expect(await liveUrls()).toBe(0);
+    // Hidden while the question asked, the sample run comes back as it ended, not replayed.
+    expectFinalState(await runState(page));
+  });
+
+  test("another tab drops the photo and shows that mode's idle zone", async ({ page }) => {
+    const liveUrls = await trackObjectUrls(page);
+    await chooseOnHome(page, SAMPLE_PHOTO);
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toBeFocused();
+
+    await page.getByRole('tab', { name: 'Redact a PDF' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toHaveCount(0);
+    await expect(page.getByText('Drop a PDF to redact')).toBeVisible();
+    expect(await liveUrls()).toBe(0);
+  });
+
+  test('an arrow key on the tabs drops the photo and keeps focus on the tab row', async ({
+    page,
+  }) => {
+    await chooseOnHome(page, SAMPLE_PHOTO);
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toBeFocused();
+
+    await page.getByRole('tab', { name: 'Pick by file type' }).focus();
+    await page.keyboard.press('ArrowRight');
+    // The tabs pattern moves focus with the selection, so the home's h1 does not take it here.
+    await expect(page.getByRole('tab', { name: 'Redact a PDF' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toHaveCount(0);
+    await expect(page.getByText('Drop a PDF to redact')).toBeVisible();
+    expectFinalState(await runState(page));
+  });
+
+  test('a new drop on the question replaces the photo and decides again', async ({ page }) => {
+    const liveUrls = await trackObjectUrls(page);
+    await chooseOnHome(page, SAMPLE_PHOTO);
+    const zone = page.getByRole('region', { name: QUESTION });
+    await expect(zone).toBeVisible();
+
+    const photo = await readFile(SAMPLE_PHOTO);
+    await dropOn(zone, [{ name: 'beach.jpg', mimeType: 'image/jpeg', buffer: photo }]);
+    await expect(zone.getByText('beach.jpg', { exact: true })).toBeVisible();
+    await expect(zone.getByText('sample-photo.jpg', { exact: true })).toHaveCount(0);
+    expect(await liveUrls()).toBe(1);
+
+    const text = Buffer.from('Dear Jane,\n');
+    await dropOn(zone, [{ name: 'notes.txt', mimeType: 'text/plain', buffer: text }]);
+    await expect(page.getByRole('alert')).toHaveText(
+      'Could not open that file: notes.txt is not a PDF or a JPEG, PNG or WebP photo.'
+    );
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toHaveCount(0);
+    expect(await liveUrls()).toBe(0);
+
+    await dropOn(page.getByRole('region', { name: HOME_H1 }), [
+      { name: 'report.pdf', mimeType: 'application/pdf', buffer: await readFile(SECRETS_PDF) },
+    ]);
+    await expect(page).toHaveURL('/pdf-redact');
+  });
+
+  test.describe('with service workers blocked', () => {
+    // A service worker answers from its cache, where no route sees the request.
+    test.use({ serviceWorkers: 'block' });
+
+    /** Waits for the photo engine, held until now, and a little longer for what it decides. */
+    async function releaseEngine(page: Page, release: () => void): Promise<void> {
+      const loaded = page.waitForResponse(/\/media\.[\w-]+\.js$/);
+      release();
+      await loaded;
+      await page.waitForTimeout(500);
+    }
+
+    test('a photo still being checked when the mode changes never asks', async ({
+      page,
+      context,
+    }) => {
+      const release = await holdRequests(context, '**/media.*.js');
+      await page.goto('/');
+      const engine = page.waitForRequest(/\/media\.[\w-]+\.js$/);
+      await page.getByLabel('Choose a file').setInputFiles(SAMPLE_PHOTO);
+      await engine;
+      await page.getByRole('tab', { name: 'Compress an image' }).click();
+      await releaseEngine(page, release);
+      await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toHaveCount(0);
+      await expect(page.getByText('Drop a photo to compress')).toBeVisible();
+    });
+
+    test('a refusal for a mode the visitor has left never shows', async ({ page, context }) => {
+      const release = await holdRequests(context, '**/media.*.js');
+      await page.goto('/');
+      await page.getByRole('tab', { name: 'Compress an image' }).click();
+      const engine = page.waitForRequest(/\/media\.[\w-]+\.js$/);
+      await page
+        .getByLabel('Choose a file')
+        .setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Hi\n') });
+      await engine;
+      await page.getByRole('tab', { name: 'Pick by file type' }).click();
+      await releaseEngine(page, release);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+
+    test('"Open another" after a choice failed to load clears its refusal', async ({
+      page,
+      context,
+    }) => {
+      await context.route('**/ImageCompressor.*.js', (route) => route.abort());
+      await chooseOnHome(page, SAMPLE_PHOTO);
+      const zone = page.getByRole('region', { name: QUESTION });
+      await zone.getByRole('link', { name: 'Compress an image' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      // The question stays, so the other choice can still be made.
+      await expect(zone).toBeVisible();
+
+      await page.getByRole('button', { name: 'Open another' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+
+    test('Back right after Forward from the question shows the idle home', async ({
+      page,
+      context,
+    }) => {
+      await reloadBeforeForward(page);
+      await page.getByLabel('Choose a file').setInputFiles(SAMPLE_PHOTO);
+      await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toBeFocused();
+
+      const release = await holdRequests(context, '**/Redactor.*.js');
+      await page.goForward();
+      await expect(page).toHaveURL('/pdf-redact');
+      await page.goBack();
+      await expect(page).toHaveURL('/');
+      await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+      await expect(page.getByRole('heading', { level: 1, name: QUESTION })).toHaveCount(0);
+      release();
     });
   });
 });

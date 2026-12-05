@@ -29,6 +29,16 @@ test.describe('with reduced motion', () => {
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations).toEqual([]);
   });
+
+  test('no accessibility violations with the photo question on the home', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Choose a file').setInputFiles(SAMPLE_PHOTO);
+    await expect(
+      page.getByRole('heading', { name: 'What do you want to do with this photo?' })
+    ).toBeFocused();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+  });
 });
 
 test('no accessibility violations with a document loaded', async ({ page }) => {

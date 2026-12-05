@@ -1,11 +1,13 @@
 import type { ToolHref } from '../config/tools';
+import type { MediaFormat } from './media';
 
 /** As many bytes as pdf.js searches for the `%PDF-` header. */
 export const HEAD_BYTES = 1024;
 
 export type Decision =
   | { kind: 'tool'; href: ToolHref }
-  | { kind: 'photoQuestion' }
+  /** `format` is what the bytes say, for the question's file row. */
+  | { kind: 'photoQuestion'; format: MediaFormat }
   /** `reason` follows "Could not open that file:". */
   | { kind: 'refused'; reason: string };
 
@@ -28,8 +30,9 @@ export async function toolForFile(
       return { kind: 'tool', href: '/pdf-redact' };
     if (picked) return { kind: 'refused', reason: `${name} is not a PDF.` };
     const { detectFormat } = await import('./media');
-    return detectFormat(head)
-      ? { kind: 'photoQuestion' }
+    const format = detectFormat(head);
+    return format
+      ? { kind: 'photoQuestion', format }
       : { kind: 'refused', reason: `${name} is not a PDF or a JPEG, PNG or WebP photo.` };
   }
 

@@ -51,6 +51,17 @@
     ...TOOLS.map((tool) => ({ name: tool.name, href: tool.href, ...TOOL_MODES[tool.href] })),
   ];
 
+  const CHOICES: { href: ToolHref; line: string }[] = [
+    {
+      href: '/media-strip',
+      line: 'Removes any location, camera or time stored in it. The picture is untouched.',
+    },
+    {
+      href: '/image-compress',
+      line: 'Makes the file smaller. What you download carries no metadata either.',
+    },
+  ];
+
   type ToolView = [
     copy: { default: Component<{ children: Snippet }> },
     tool: { default: Component<{ file?: File }> },
@@ -69,12 +80,14 @@
   let selected = $state(0);
   const mode = $derived(MODES[selected]);
   let refusal = $state('');
+  /** A photo dropped in "Pick by file type", while the question asks what to do with it. */
+  let question = $state.raw<{ file: File; thumbnail: string; meta: string }>();
   /** The tool opened in place and its file. After Forward it has no file. */
   let opened = $state.raw<{ view: ToolView; file?: File }>();
   /** The address the view stands for. A tool's, from Forward on, while its code still loads. */
   let shown = $state<ToolHref | '/'>('/');
-  // Counted up by every file offered and every history step, so a slow one overtaken by a later one
-  // drops out instead of opening a tool over it.
+  // Counted up by every step that replaces the view, so a slow one overtaken by a later one drops
+  // out instead of opening a tool over it.
   let attempt = 0;
   let homeTitle = '';
 
@@ -90,14 +103,19 @@
     const next = targets[e.key];
     if (next === undefined) return;
     e.preventDefault();
-    select(next);
+    // Focus stays on the tab row, as arrow keys in a tab list promise.
+    if (select(next)) void settleHome(false);
     document.getElementById(`mode-tab-${next}`)?.focus();
   }
 
-  function select(i: number): void {
+  /** Selects a mode. Returns true if that dropped the photo the question asked about. */
+  function select(i: number): boolean {
+    const asked = i !== selected && !!question;
+    if (i !== selected) toIdleZone();
     selected = i;
     // A refusal speaks for the mode it was made in.
     refusal = '';
+    return asked;
   }
 
   async function offer(file: File): Promise<void> {
@@ -108,17 +126,71 @@
       const head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer());
       const decision = await toolForFile(head, file.name, picked);
       if (mine !== attempt) return;
-      if (decision.kind === 'refused') refusal = decision.reason;
-      // Until the photo question exists, a photo in "Pick by file type" opens nothing.
-      if (decision.kind !== 'tool') return;
-      const view = await TOOL_VIEWS[decision.href]();
-      if (mine !== attempt) return;
-      history.pushState(null, '', decision.href);
-      await show(decision.href, view, file);
+      if (decision.kind === 'photoQuestion') {
+        const { formatBytes } = await import('../lib/media/compress');
+        const meta = `${decision.format.toUpperCase()}, ${formatBytes(file.size)}, never uploaded`;
+        if (mine === attempt) await ask(file, meta);
+      } else if (decision.kind === 'refused') {
+        refuse(decision.reason);
+      } else {
+        await open(decision.href, file, mine);
+      }
     } catch (error) {
       // Reading the file or loading code failed, such as offline before the service worker had it.
-      if (mine === attempt) refusal = error instanceof Error ? error.message : String(error);
+      if (mine === attempt) refuse(messageOf(error));
     }
+  }
+
+  function messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  // A file dropped on the question replaced its photo, so a refusal for it shows the idle zone.
+  function refuse(reason: string): void {
+    refusal = reason;
+    if (!question) return;
+    dropQuestion();
+    void settleHome();
+  }
+
+  async function open(href: ToolHref, file: File, mine: number): Promise<void> {
+    const view = await TOOL_VIEWS[href]();
+    if (mine !== attempt) return;
+    history.pushState(null, '', href);
+    await show(href, view, file);
+  }
+
+  // The question adds no history entry. Back from the tool chosen here goes to the idle home.
+  async function ask(file: File, meta: string): Promise<void> {
+    dropQuestion();
+    question = { file, meta, thumbnail: URL.createObjectURL(file) };
+    await tick();
+    document.getElementById('question-h1')?.focus();
+  }
+
+  function dropQuestion(): void {
+    if (question) URL.revokeObjectURL(question.thumbnail);
+    question = undefined;
+  }
+
+  // For "Open another" and another mode. A file still being decided or a tool still loading no
+  // longer lands, and the photo and any refusal go.
+  function toIdleZone(): void {
+    attempt += 1;
+    dropQuestion();
+    refusal = '';
+  }
+
+  function choose(e: MouseEvent, href: ToolHref): void {
+    // A click meant for a new tab or window follows the link as a link, without the file.
+    if (!question || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const mine = (attempt += 1);
+    refusal = '';
+    // The question stays on a failure, so the other choice can still be made.
+    open(href, question.file, mine).catch((error: unknown) => {
+      if (mine === attempt) refusal = messageOf(error);
+    });
   }
 
   function onchange(e: Event & { currentTarget: HTMLInputElement }): void {
@@ -140,6 +212,7 @@
 
   async function show(href: ToolHref, view: ToolView, file?: File): Promise<void> {
     homeTitle ||= document.title;
+    dropQuestion();
     shown = href;
     opened = { view, file };
     document.title = toolFor(href).title;
@@ -153,12 +226,18 @@
     opened = undefined;
     document.title = homeTitle || document.title;
     markNav();
+    await settleHome();
+  }
+
+  /** Runs once the home's idle zone shows again. It finishes the sample run and, unless `focus` is
+   * false, focuses the home's h1. */
+  async function settleHome(focus = true): Promise<void> {
     await tick();
     // Shown again, the sample run would start over (display: none ends CSS animations), and it
     // plays once.
     const played = document.getElementById('mode-panel')?.getAnimations({ subtree: true }) ?? [];
     for (const animation of played) animation.finish();
-    document.getElementById('home-h1')?.focus();
+    if (focus) document.getElementById('home-h1')?.focus();
   }
 
   // Back from a tool opened in place goes to the home. Forward opens the tool again, without the
@@ -172,7 +251,9 @@
       await showHome();
       return;
     }
-    // The home hides at once, so no file lands on it while the tool's code loads.
+    // The home hides at once, so no file lands on it while the tool's code loads. The question has
+    // no entry of its own, so it goes with the home.
+    dropQuestion();
     shown = href;
     try {
       const view = await TOOL_VIEWS[href]();
@@ -191,7 +272,7 @@
 <div hidden={shown !== '/'} class="flex flex-wrap gap-4">
   <div class="flex min-w-0 flex-[999_1_640px] flex-col gap-3">
     <section
-      aria-labelledby="home-h1"
+      aria-labelledby={question ? 'question-h1' : 'home-h1'}
       class="bg-panel border-edge data-over:bg-inset data-over:border-ink flex flex-auto flex-col rounded-[10px] border-2 border-dashed"
       {@attach dropFile((file) => void offer(file))}
     >
@@ -205,7 +286,9 @@
             aria-controls="mode-panel"
             tabindex={i === selected ? 0 : -1}
             class="text-muted hover:text-ink aria-selected:text-ink min-h-12 px-3 text-left text-sm/tight font-semibold aria-selected:font-bold aria-selected:shadow-[inset_0_-3px_0_var(--color-sun)] md:px-4"
-            onclick={() => select(i)}
+            onclick={() => {
+              if (select(i)) void settleHome();
+            }}
             {onkeydown}
           >
             {m.name}
@@ -221,6 +304,7 @@
         class="flex flex-auto flex-wrap overflow-hidden rounded-b-[8px]"
       >
         <div
+          hidden={!!question}
           class="flex min-w-0 flex-[1_1_360px] flex-col justify-center gap-6 px-4 py-6 md:p-8 lg:p-12"
         >
           <!-- Focusable by script only: focus comes back here when the home shows again. -->
@@ -250,7 +334,51 @@
             </div>
           </div>
         </div>
-        {@render run()}
+        {#if question}
+          <div class="flex w-full min-w-0 flex-col gap-6 px-4 py-6 md:p-8 lg:p-12">
+            <div class="flex items-center gap-4">
+              <img
+                src={question.thumbnail}
+                alt=""
+                class="h-12 w-16 shrink-0 rounded-[4px] object-cover"
+              />
+              <p class="min-w-0 flex-1 wrap-break-word">
+                <span class="block font-mono text-sm font-bold">{question.file.name}</span>
+                <span class="text-muted block text-[13px]">{question.meta}</span>
+              </p>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick={() => {
+                  toIdleZone();
+                  void settleHome();
+                }}>Open another</button
+              >
+            </div>
+            <!-- Focusable by script only. Focus comes here when the question shows. -->
+            <h1 id="question-h1" tabindex="-1" class="text-2xl/tight font-extrabold">
+              What do you want to do with this photo?
+            </h1>
+            <ul class="grid gap-3 md:grid-cols-2">
+              {#each CHOICES as choice (choice.href)}
+                <li class="flex">
+                  <a
+                    href={choice.href}
+                    class="bg-panel border-edge flex flex-auto flex-col gap-1 rounded-[6px] border p-4"
+                    onclick={(e) => choose(e, choice.href)}
+                  >
+                    <span class="text-lg/tight font-bold">
+                      <span class="link-text">{toolFor(choice.href).name}</span>
+                    </span>
+                    <span class="text-muted text-sm">{choice.line}</span>
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        <!-- Hidden, not unmounted, for the reason at the top. -->
+        <div hidden={!!question} class="contents">{@render run()}</div>
       </div>
     </section>
     {#if refusal}

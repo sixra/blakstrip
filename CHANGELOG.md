@@ -78,6 +78,12 @@ All notable changes to this project are documented in this file. The format is b
   tool's page. A file the mode cannot open gets a red line under the zone that says why. The file
   is held in memory only. The home fetches a tool only to open it, and the photo engine only to
   check a file that might be a photo.
+- **Home, a photo in "Pick by file type"**: the zone asks "What do you want to do with this
+  photo?" under a row with the photo's thumbnail, its name, format and size, and "Open another".
+  "Remove image metadata" and "Compress an image" each open that tool right there with the photo.
+  Opened in a new tab, they open the tool's page without it. The question adds no step to the
+  browser's history, so Back from the tool returns to the home. "Open another" or another mode lets
+  the photo go, and a new file dropped on the question is checked again.
 
 ### Removed
 

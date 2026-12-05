@@ -24,7 +24,7 @@ const WEBP = concat([
   latin1('WEBP'),
   webpChunk('VP8X', new Uint8Array(10)),
 ]);
-const PHOTOS = { JPEG, PNG, WEBP };
+const PHOTOS = { jpeg: JPEG, png: PNG, webp: WEBP };
 const TEXT = latin1('Dear Jane,\nthe numbers for the quarter are attached.\n');
 
 const PHOTO_TOOLS = ['/media-strip', '/image-compress'] as const;
@@ -68,10 +68,11 @@ describe('which tool a file goes to', () => {
     expect((await toolForFile(await pdfAt(1020), 'report.pdf')).kind).toBe('refused');
   });
 
-  it('asks the photo question for a JPEG, PNG or WebP in "Pick by file type"', async () => {
+  it('asks the photo question for a JPEG, PNG or WebP in "Pick by file type", naming its format', async () => {
     for (const [format, bytes] of Object.entries(PHOTOS)) {
       expect(await toolForFile(bytes, 'holiday', undefined), format).toEqual({
         kind: 'photoQuestion',
+        format,
       });
     }
   });
@@ -92,7 +93,10 @@ describe('which tool a file goes to', () => {
       kind: 'tool',
       href: '/pdf-redact',
     });
-    expect(await toolForFile(JPEG, 'report.pdf')).toEqual({ kind: 'photoQuestion' });
+    expect(await toolForFile(JPEG, 'report.pdf')).toEqual({
+      kind: 'photoQuestion',
+      format: 'jpeg',
+    });
   });
 
   it('refuses a photo in Redact a PDF', async () => {

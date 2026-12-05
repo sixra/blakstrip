@@ -123,11 +123,28 @@ test('redacting a PDF sends nothing anywhere', async ({ page, baseURL }) => {
   expect(watcher.violations).toEqual([]);
 });
 
-test('the home page loads nothing from anywhere else', async ({ page, baseURL }) => {
+test('the home page loads nothing from anywhere else, nor with a file chosen on it', async ({
+  page,
+  baseURL,
+}) => {
   const watcher = offsiteRequests(page, baseURL!);
 
   await page.goto('/');
   await page.waitForLoadState('networkidle');
+
+  // The PDF opens the redactor in place, with its pdf.js worker.
+  await page.getByLabel('Choose a file').setInputFiles(SECRETS_PDF);
+  await expect(
+    page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: /^Page \d+$/ })
+  ).toHaveCount(2);
+
+  // The photo asks first, with a thumbnail of the photo, then opens the metadata tool in place.
+  await page.goBack();
+  await page.getByLabel('Choose a file').setInputFiles(SAMPLE_PHOTO);
+  const question = page.getByRole('region', { name: 'What do you want to do with this photo?' });
+  await question.getByRole('link', { name: 'Remove image metadata' }).click();
+  await page.getByRole('button', { name: 'Remove all of it' }).click();
+  await expect(page.getByRole('button', { name: 'Download the clean file' })).toBeVisible();
 
   expect(describeRequests(watcher.requests)).toEqual([]);
   expect(watcher.violations).toEqual([]);

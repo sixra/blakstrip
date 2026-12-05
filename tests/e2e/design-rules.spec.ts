@@ -262,6 +262,15 @@ const homeIdle = async (page: Page): Promise<void> => {
   await expect(page.getByText('Choose a file')).toBeVisible();
 };
 
+// The home's loaded state is the photo question, asked about the sample photo.
+const homeQuestion = async (page: Page): Promise<void> => {
+  await homeIdle(page);
+  await page.getByLabel('Choose a file').setInputFiles(SAMPLE_PHOTO);
+  await expect(
+    page.getByRole('heading', { name: 'What do you want to do with this photo?' })
+  ).toBeFocused();
+};
+
 const stripIdle = async (page: Page): Promise<void> => {
   await page.goto('/media-strip');
   await expect(page.getByText('Choose a photo')).toBeVisible();
@@ -329,6 +338,7 @@ const redactVerifying = async (page: Page): Promise<void> => {
 
 const STATES: [string, (page: Page) => Promise<void>][] = [
   ['/ idle', homeIdle],
+  ['/ asking the photo question about the sample photo', homeQuestion],
   ['/media-strip idle', stripIdle],
   ['/media-strip with the sample photo', stripLoaded],
   ['/media-strip after "Remove all of it"', stripRemoved],
