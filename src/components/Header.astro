@@ -1,8 +1,8 @@
 ---
 // Shared site header: brand wordmark (links to the home), the tool links, and the
 // Install app button. Used by every page so all of them stay identical.
-import { Image } from 'astro:assets';
-import logo from '../assets/logo.png';
+// no-inline: Vite would turn this small file into a data: URL, which <use> refuses.
+import wordmark from '../assets/wordmark.svg?url&no-inline';
 import { TOOLS } from '../config/tools';
 import { pagePath } from '../lib/page-path';
 import InstallButton from './InstallButton.svelte';
@@ -14,34 +14,36 @@ const isHome = here === '/';
 {/* Below md the nav takes its own row, so no tool name is cut off at 390px. */}
 <header class="bg-panel border-line col-span-full grid grid-cols-subgrid border-b">
   <div class="col-start-2 grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[55px_44px] items-center gap-x-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:grid-rows-[55px]">
-    <a href="/" aria-label="blakstrip home" class="justify-self-start">
-      {/* Through astro:assets rather than public/, so the wordmark ships at the
-          size it renders instead of the 791px source. The link's aria-label is the
-          accessible name, so the alt text stays out of the way.
-
-          PNG, not the default WebP: this is two-tone artwork with hard edges,
-          downscaled about 8x, and lossy compression smears exactly that. Measured
-          against an ideal downscale, WebP came out at 1.51 mean pixel error and
-          looked visibly soft; PNG is 0.00. It costs about 10 KB more across the
-          three variants. Lossless WebP would be half PNG's size at the same
-          fidelity, but <Image> exposes format and quality and no lossless flag.
-
-          `width` pins the fallback `src` to the rendered size. Without it Astro
-          also emits a 791px variant, which was 17 KB nobody needed. `widths` then
-          covers 1x, 2x and 3x.
-
-          Left lazy on purpose. The header sits above the fold, but the LCP element
-          on all three pages is the h1, not this (measured: text, ~90ms), so eager
-          loading it would only compete with the thing that actually paints. */}
-      <Image
-        src={logo}
-        alt=""
-        format="png"
-        width={96}
-        widths={[96, 192, 288]}
-        sizes="96px"
-        class="h-12 w-auto"
-      />
+    <a
+      href="/"
+      aria-label="blakstrip home"
+      class="group flex min-h-11 items-center justify-self-start"
+    >
+      {/* Inline, the letters' paths would add at least 680 bytes of gzip to every page, more
+          than the html budget has room for. So they come from a sprite, which leaves their fill
+          to these classes. */}
+      {/* A contrast theme repaints the header but leaves this SVG's fills and background alone.
+          The background keeps the ink letters on white there. */}
+      <svg width="136.764" height="28" viewBox="0 0 136.764 28" aria-hidden="true" class="bg-panel">
+        <g transform="scale(0.875)">
+          <rect width="32" height="32" rx="6" class="fill-logo" />
+          <path d="M9 5h5v8h5a6 6 0 0 1 6 6v2a6 6 0 0 1-6 6H9z" class="fill-panel" />
+        </g>
+        <use href={`${wordmark}#blak`} class="fill-ink" />
+        {/* The letters are 18px, set 8px after the 28px square. The mark spans the font's ascent
+            to descent over the five letters of "strip". */}
+        <rect
+          x="80.784"
+          y="2.3"
+          width="55.98"
+          height="23.4"
+          class="fill-mark group-hover:fill-redact group-focus-visible:fill-redact"
+        />
+        <use
+          href={`${wordmark}#strip`}
+          class="fill-ink group-hover:fill-redact group-focus-visible:fill-redact"
+        />
+      </svg>
     </a>
     <nav aria-label="Tools" class="col-span-full row-start-2 md:col-auto md:row-auto">
       <ul class="grid grid-cols-3 md:flex">

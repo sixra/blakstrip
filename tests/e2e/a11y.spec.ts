@@ -141,3 +141,32 @@ test('no accessibility violations with the verify dialog open', async ({ page })
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations).toEqual([]);
 });
+
+// A contrast theme repaints backgrounds and text in system colours but leaves SVG fills alone, so
+// an ink wordmark would sit on a black header there.
+test('the wordmark stays readable in a dark contrast theme', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await page.goto('/');
+  const ratios = await page.locator('header a[href="/"] svg').evaluate((svg) => {
+    const luminance = (c: string): number => {
+      const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+        const s = Number(v) / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string): number => {
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    let behind = '';
+    for (let e: Element | null = svg; e && !behind; e = e.parentElement) {
+      const bg = getComputedStyle(e).backgroundColor;
+      if (!/^rgba\(.*, 0\)$/.test(bg)) behind = bg;
+    }
+    const fill = (selector: string): string => getComputedStyle(svg.querySelector(selector)!).fill;
+    return { square: ratio(fill('rect'), behind), blak: ratio(fill('use'), behind) };
+  });
+  expect(ratios.square).toBeGreaterThan(3);
+  expect(ratios.blak).toBeGreaterThan(4.5);
+});

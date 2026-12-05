@@ -174,6 +174,29 @@ function measure({ palette, mark, redact, mainActions }: Rules): Breaches {
     }
   }
 
+  // An SVG paints its shapes in document order and has no backgrounds, so a bar there is a
+  // redact shape, and anything painted over it must be redact too (the wordmark's "strip").
+  const overlaps = (a: DOMRect, b: DOMRect): boolean =>
+    Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+    Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+  for (const svg of elements.filter((e) => e.tagName.toLowerCase() === 'svg')) {
+    // Only shapes paint: a group's fill is black by default and only passed down.
+    const shapes = elements.filter(
+      (e) => svg.contains(e) && e.matches('path, rect, circle, ellipse, polygon, polyline, use')
+    );
+    const bars = shapes.filter((e) => solid(getComputedStyle(e).fill, redact));
+    for (const bar of bars) {
+      for (const e of shapes.slice(shapes.indexOf(bar) + 1)) {
+        const fill = getComputedStyle(e).fill;
+        const p = parse(fill);
+        if (!p || p.alpha === 0 || p.rgb === redact) continue;
+        if (overlaps(bar.getBoundingClientRect(), e.getBoundingClientRect())) {
+          out.textOnBar.push(`${label(e)}: svg paint ${fill} over redact`);
+        }
+      }
+    }
+  }
+
   // A link inside a sentence is sized by its line; every other link is a control.
   const inRunningText = (a: Element): boolean => !!a.parentElement && ownText(a.parentElement);
   const controls = elements.filter(
@@ -405,6 +428,17 @@ test.describe('each rule reports a break', () => {
       }, RULES.redact)
     );
     expect(report).toEqual([expect.stringContaining('rgb(255, 255, 255) on redact')]);
+  });
+
+  test('white letters on the wordmark bar are readable text on redact', async ({ page }) => {
+    await homeIdle(page);
+    await page.locator('header a[href="/"]').hover();
+    const report = await added(page, 'textOnBar', () =>
+      page.locator('header use[href$="#strip"]').evaluate((e: SVGElement) => {
+        e.style.fill = '#ffffff';
+      })
+    );
+    expect(report).toEqual([expect.stringContaining('rgb(255, 255, 255) over redact')]);
   });
 
   test('a mark with a 4px radius is not square', async ({ page }) => {

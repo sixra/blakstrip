@@ -88,6 +88,9 @@ All notable changes to this project are documented in this file. The format is b
   the work, as leaving Redact a PDF's own page already did. "Stay" keeps the PDF and its boxes,
   and so do Escape and Forward. "Leave" returns to the home. Once the boxes are downloaded, and
   from a photo tool, Back goes straight home.
+- **Wordmark**: the header draws the name in the site's own type: the dark logo square with its
+  white "b", then "blak", then "strip" on a light yellow mark. Hovering it, or reaching it with Tab,
+  turns "strip" into a solid black bar, so the name shows what the site does.
 
 ### Removed
 
