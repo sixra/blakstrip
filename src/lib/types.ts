@@ -31,10 +31,10 @@ export interface Finding {
   id: string;
   severity: FindingSeverity;
   category: FindingCategory;
-  /** Short, human title, e.g. "Author metadata". */
+  /** Short, human title, such as "Author metadata". */
   title: string;
-  /** Specifics, e.g. a count, or the same text as `value`. */
+  /** Specifics, such as a count, or the same text as `value`. */
   detail: string;
-  /** The literal text read from the file, when there is one, e.g. the author's name. */
+  /** The literal text read from the file, when there is one, such as the author's name. */
   value?: string;
 }

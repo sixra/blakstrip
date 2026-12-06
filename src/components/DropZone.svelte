@@ -4,11 +4,11 @@
   interface Props {
     /** Shown below the zone when the last attempt failed. */
     error: string;
-    /** The zone's line, e.g. "Drop a PDF to redact". */
+    /** The zone's line, such as "Drop a PDF to redact". */
     prompt: string;
-    /** `accept` for the file input, e.g. "application/pdf" or "image/jpeg,image/png". */
+    /** `accept` for the file input, such as "application/pdf" or "image/jpeg,image/png". */
     accept: string;
-    /** The button's words, which also name the file input, e.g. "Choose a photo". */
+    /** The button's words, which also name the file input, such as "Choose a photo". */
     inputLabel: string;
     /**
      * Reject a file before it reaches `onFile`, returning why. The check lives

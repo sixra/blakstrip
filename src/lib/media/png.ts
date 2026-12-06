@@ -125,7 +125,7 @@ function isKept(kind: ChunkKind, options: KeepOptions): boolean {
 }
 
 /**
- * The keyword a text chunk is filed under, e.g. "Author" or "Comment". Every
+ * The keyword a text chunk is filed under, such as "Author" or "Comment". Every
  * text chunk variant starts with a NUL-terminated Latin-1 keyword, so the same
  * read works for all three even though what follows differs.
  */
