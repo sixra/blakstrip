@@ -286,9 +286,10 @@
       await showHome();
       return;
     }
-    // The home hides at once, so no file lands on it while the tool's code loads. The question has
-    // no entry of its own, so it goes with the home.
+    // The home hides at once, so no file lands on it while the tool's code loads. The question and
+    // a refusal have no entry of their own, so they go with the home.
     dropQuestion();
+    refusal = '';
     shown = href;
     try {
       const view = await TOOL_VIEWS[href]();

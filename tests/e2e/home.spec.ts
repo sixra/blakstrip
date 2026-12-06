@@ -585,6 +585,25 @@ test.describe('a file opened in place', () => {
     await expectNav(page, 'PDF');
   });
 
+  test('a refusal made before Forward is gone when Back shows the home again', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Choose a file').setInputFiles(SECRETS_PDF);
+    await expect(page).toHaveURL('/pdf-redact');
+    await page.goBack();
+    await page.getByLabel('Choose a file').setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Dear Jane,\n'),
+    });
+    await expect(page.getByRole('alert')).toContainText('notes.txt');
+
+    await page.goForward();
+    await expect(page.getByText('Choose a PDF file')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: HOME_H1 })).toBeFocused();
+    await expect(page.getByText('Could not open that file')).toHaveCount(0);
+  });
+
   test('Back from the skip link leaves the home as it was', async ({ page }) => {
     await page.goto('/');
     const title = await page.title();
