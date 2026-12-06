@@ -71,12 +71,15 @@ export class RedactorPage {
 
   /** Pinch the browser's zoom by `scaleFactor` around a point given as screenPoint gives it. */
   private async pinchAt(point: { x: number; y: number }, scaleFactor: number): Promise<void> {
+    // Chromium on Linux, as in CI, ignores a synthesized touch pinch, so the browser's zoom stays
+    // at 1. It does carry out a touchpad pinch, which zooms the same way.
+    const linux = await this.page.evaluate(() => navigator.platform.startsWith('Linux'));
     const cdp = await this.page.context().newCDPSession(this.page);
     await cdp.send('Input.synthesizePinchGesture', {
       x: point.x,
       y: point.y,
       scaleFactor,
-      gestureSourceType: 'touch',
+      gestureSourceType: linux ? 'mouse' : 'touch',
     });
     await cdp.detach();
   }
