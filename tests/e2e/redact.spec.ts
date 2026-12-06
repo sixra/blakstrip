@@ -37,6 +37,21 @@ test('shows only "Opening…" while a PDF opens', async ({ page, context }) => {
   await expect(page.getByText('2 pages, 1.6 KB')).toBeVisible();
 });
 
+test.describe('with service workers blocked', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('says nothing is listed when the audit cannot run', async ({ page }) => {
+    await page.route('**/audit.*.js', (route) => route.abort());
+    const redactor = new RedactorPage(page);
+    await redactor.goto();
+    await redactor.uploadTextFixture();
+
+    await expect(page.getByRole('alert')).toContainText(
+      "Couldn't inspect this file for hidden data, so nothing is listed here."
+    );
+  });
+});
+
 test('keeps the two-finger hint to touch screens', async ({ page }) => {
   const redactor = new RedactorPage(page);
   await redactor.goto();

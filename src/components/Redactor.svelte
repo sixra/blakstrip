@@ -762,7 +762,7 @@
         {:else if auditFailed}
           <p class="px-4 py-3 text-sm" role="alert">
             <b class="text-medium"
-              >Couldn't inspect this file for hidden data, so nothing is listed above.</b
+              >Couldn't inspect this file for hidden data, so nothing is listed here.</b
             > That is not a clean bill of health: treat it as unknown, and read the verify dialog carefully
             before you download.
           </p>
