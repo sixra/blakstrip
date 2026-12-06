@@ -75,9 +75,9 @@
                as an instruction rather than another alarm. -->
           {#each report.survivingElsewhere as s (s.term)}
             <p>
-              <strong class="text-medium"
-                >Also on {s.pages.length === 1 ? 'a page' : 'pages'} you didn't redact:</strong
-              >
+              <strong class="text-medium">
+                Also on {s.pages.length === 1 ? 'a page' : 'pages'} you didn't redact:
+              </strong>
               “{s.term}” is covered where you boxed it, but still readable on page
               {s.pages.join(', ')}. Redact it there too, or leave it if it isn't sensitive there.
             </p>
@@ -116,13 +116,17 @@
         <button
           type="button"
           class="btn btn-secondary min-h-12 px-4 text-[15px] font-bold"
-          onclick={onCancel}>Cancel</button
+          onclick={onCancel}
         >
+          Cancel
+        </button>
         <button
           type="button"
           class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
-          onclick={onDownload}>{report.clean ? 'Download redacted PDF' : 'Download anyway'}</button
+          onclick={onDownload}
         >
+          {report.clean ? 'Download redacted PDF' : 'Download anyway'}
+        </button>
       </div>
     </div>
   {/if}

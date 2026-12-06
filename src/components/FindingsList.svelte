@@ -47,21 +47,23 @@
           class={[
             'justify-self-end font-bold',
             f.severity === 'high' ? 'text-high' : 'text-medium',
-          ]}>{f.severity}</span
+          ]}
         >
+          {f.severity}
+        </span>
         {#if f.value}
           <!-- The grid cell is a block; the inline span inside it keeps the mark on the letters. -->
-          <span class="wrap-break-word"
-            ><span class={['font-mono', removed ? 'bg-redact text-redact' : 'bg-mark text-ink']}
-              >{f.value}</span
-            ></span
-          >
+          <span class="wrap-break-word">
+            <span class={['font-mono', removed ? 'bg-redact text-redact' : 'bg-mark text-ink']}>
+              {f.value}
+            </span>
+          </span>
         {:else}
           <span class="text-muted">{f.detail}</span>
         {/if}
-        <span class={['justify-self-end font-bold', removed && 'text-clean']}
-          >{removed ? 'removed' : 'found'}</span
-        >
+        <span class={['justify-self-end font-bold', removed && 'text-clean']}>
+          {removed ? 'removed' : 'found'}
+        </span>
         {#if f.value && f.value !== f.detail}
           <span class="text-muted col-span-full">{f.detail}</span>
         {/if}

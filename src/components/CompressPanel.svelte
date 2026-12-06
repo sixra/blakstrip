@@ -211,15 +211,19 @@
           type="button"
           class="btn btn-secondary"
           aria-pressed={fullSize}
-          onclick={() => (fullSize = !fullSize)}>Show at full size</button
+          onclick={() => (fullSize = !fullSize)}
         >
+          Show at full size
+        </button>
         <button
           type="button"
           class="btn btn-secondary"
           aria-pressed={showOriginal}
           disabled={!compressedUrl}
-          onclick={() => (showOriginal = !showOriginal)}>Compare with original</button
+          onclick={() => (showOriginal = !showOriginal)}
         >
+          Compare with original
+        </button>
       </span>
     </div>
   {/snippet}
@@ -244,9 +248,9 @@
             onclick={() => choosePreset(option.id)}
           >
             <span class="font-bold">{option.label}</span>
-            <span class={['text-[13px]', pressed ? 'text-on-action' : 'text-muted']}
-              >{option.hint}</span
-            >
+            <span class={['text-[13px]', pressed ? 'text-on-action' : 'text-muted']}>
+              {option.hint}
+            </span>
           </button>
         {/each}
       </div>
@@ -267,15 +271,17 @@
             height="12"
             viewBox="0 0 12 12"
             aria-hidden="true"
-            ><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg
           >
+            <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
           Settings
         </summary>
 
         <div class="flex flex-col gap-4 pt-3">
           <div class="flex flex-col gap-1">
-            <label class="text-muted text-[13px] font-semibold" for="compress-format">Save as</label
-            >
+            <label class="text-muted text-[13px] font-semibold" for="compress-format">
+              Save as
+            </label>
             <select
               id="compress-format"
               class="field"

@@ -92,16 +92,16 @@ const ogImage = new URL('/og-image.png', Astro.site);
       // applied silently when the page is idle and offered when it is not.
       // Declared before assignment because the callbacks below close over it, which
       // a `const` initialised by the same call cannot do without circularity.
-      let updateSW: (reloadPage?: boolean) => Promise<void>;
+      let updateSW: () => Promise<void>;
       updateSW = registerSW({
         immediate: true,
         onNeedRefresh() {
           if (!hasUnsavedWork()) {
             // Nothing to lose: behave exactly as autoUpdate did.
-            void updateSW(true);
+            void updateSW();
             return;
           }
-          showUpdateToast(() => void updateSW(true));
+          showUpdateToast(() => void updateSW());
         },
       });
     </script>

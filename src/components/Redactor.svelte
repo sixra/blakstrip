@@ -588,9 +588,9 @@
     <div class="panel flex flex-wrap items-center gap-x-3 gap-y-2 p-2">
       <p class="min-w-0 px-2 py-3 wrap-break-word">
         <span class="font-mono text-sm font-bold">{fileName}</span>
-        <span class="text-muted ml-1 inline-block text-[13px]"
-          >{pageCount} page{pageCount === 1 ? '' : 's'}, {formatBytes(fileSize)}</span
-        >
+        <span class="text-muted ml-1 inline-block text-[13px]">
+          {pageCount} page{pageCount === 1 ? '' : 's'}, {formatBytes(fileSize)}
+        </span>
       </p>
       <label for="redact-search" class="sr-only">Find text to redact</label>
       <input
@@ -621,8 +621,10 @@
         <button
           type="button"
           class="btn border-sun bg-sun hover:border-sun-hover hover:bg-sun-hover font-bold"
-          onclick={redactAllMatches}>Redact all {searchMatches.length}</button
+          onclick={redactAllMatches}
         >
+          Redact all {searchMatches.length}
+        </button>
       {/if}
       {#if matchSummary}
         <p class="text-muted text-[13px]">{matchSummary}</p>
@@ -632,22 +634,27 @@
           type="button"
           class="btn btn-secondary"
           onclick={() => (history = undo(history))}
-          disabled={!canUndo(history)}>Undo</button
+          disabled={!canUndo(history)}
         >
+          Undo
+        </button>
         <button
           type="button"
           class="btn btn-secondary"
           onclick={() => (history = redo(history))}
-          disabled={!canRedo(history)}>Redo</button
+          disabled={!canRedo(history)}
         >
+          Redo
+        </button>
         <button
           type="button"
           class="btn btn-secondary"
           onclick={applyToAllPages}
           disabled={pageRects.length === 0}
           title="Copy this page's redaction boxes onto every page (repeating headers/footers)"
-          >Apply page to all</button
         >
+          Apply page to all
+        </button>
         <button type="button" class="btn btn-secondary" onclick={reset}>New file</button>
       </div>
       {#if auditReport && !hasTextLayer}
@@ -717,8 +724,10 @@
                   e.stopPropagation();
                   deleteRect(r);
                 }}
-                aria-label="Remove redaction">×</button
+                aria-label="Remove redaction"
               >
+                ×
+              </button>
             {/snippet}
             <div class="pointer-events-none absolute inset-0">
               {#each pageRects as r (r)}
@@ -739,15 +748,19 @@
               type="button"
               class="btn btn-secondary"
               onclick={() => goTo(currentPage - 1)}
-              disabled={currentPage <= 1}>Prev</button
+              disabled={currentPage <= 1}
             >
+              Prev
+            </button>
             <span class="font-mono">Page {currentPage} / {pageCount}</span>
             <button
               type="button"
               class="btn btn-secondary"
               onclick={() => goTo(currentPage + 1)}
-              disabled={currentPage >= pageCount}>Next</button
+              disabled={currentPage >= pageCount}
             >
+              Next
+            </button>
           </div>
           <!-- One finger draws here, so zooming and moving the page takes two. -->
           <p class="text-muted hidden text-center text-[13px] any-pointer-coarse:block">
@@ -761,9 +774,9 @@
           <AuditPanel report={auditReport} />
         {:else if auditFailed}
           <p class="px-4 py-3 text-sm" role="alert">
-            <b class="text-medium"
-              >Couldn't inspect this file for hidden data, so nothing is listed here.</b
-            > That is not a clean bill of health: treat it as unknown, and read the verify dialog carefully
+            <b class="text-medium">
+              Couldn't inspect this file for hidden data, so nothing is listed here.
+            </b> That is not a clean bill of health: treat it as unknown, and read the verify dialog carefully
             before you download.
           </p>
         {/if}
@@ -793,8 +806,9 @@
             onclick={exportPdf}
             disabled={exporting}
             aria-describedby="verify-help"
-            >{exporting ? `Exporting… ${exportStep}` : 'Verify before download'}</button
           >
+            {exporting ? `Exporting… ${exportStep}` : 'Verify before download'}
+          </button>
           <p id="verify-help" class="text-muted text-center text-[13px]">
             Re-reads the output and lists anything still readable.
           </p>

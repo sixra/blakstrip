@@ -390,8 +390,10 @@
                 onclick={() => {
                   toIdleZone();
                   void settleHome();
-                }}>Open another</button
+                }}
               >
+                Open another
+              </button>
             </div>
             <!-- Focusable by script only. Focus comes here when the question shows. -->
             <h1 id="question-h1" tabindex="-1" class="text-2xl/tight font-extrabold">

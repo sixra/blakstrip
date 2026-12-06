@@ -4,7 +4,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import svelte from '@astrojs/svelte';
 import tailwindcss from '@tailwindcss/vite';
-import AstroPWA from '@vite-pwa/astro';
+import { AstroPWAIntegration } from '@vite-pwa/astro';
 import inlineBytes from './vite-plugin-inline-bytes.mjs';
 
 // In production the CSP locks network egress to nothing; the dev branch below
@@ -136,11 +136,17 @@ export default defineConfig({
         return item;
       },
     }),
-    AstroPWA({
+    AstroPWAIntegration({
       registerType: 'prompt',
       // We register the SW from a bundled <script> in Base.astro so Astro hashes it
       // under the strict CSP (an injected inline script would be blocked).
       injectRegister: false,
+      // globPatterns below already precaches every png. Listing the manifest icons
+      // again gives one URL two entries, and Workbox then refuses to install the worker.
+      includeManifestIcons: false,
+      // The worker is ~1.3 MB and grows each release; workbox silently skips
+      // anything over its 2 MiB default, so pin the ceiling rather than drift into it.
+      maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       manifest: {
         name: 'blakstrip · private file tools',
         short_name: 'blakstrip',
@@ -163,7 +169,9 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
+      generateSW: {
+        // Deletes the precache an older worker left behind. Workbox keeps it by default.
+        cleanupOutdatedCaches: true,
         // No skipWaiting or clientsClaim, on purpose, and this is the half that was
         // previously wrong rather than merely absent. The old config paired a
         // worker that waits to be messaged with `registerType: 'autoUpdate'`,
@@ -171,7 +179,7 @@ export default defineConfig({
         // was that no existing user ever received an update at all. The new worker
         // sat in `waiting` behind the old one indefinitely.
         //
-        // In prompt mode the waiting worker is correct. `updateSW(true)` posts
+        // In prompt mode the waiting worker is correct. `updateSW()` posts
         // SKIP_WAITING when the visitor accepts, so the old build stays whole and
         // consistent until then: no version skew between a page running old code
         // and a precache holding new chunks, which matters because this app lazy
@@ -193,9 +201,6 @@ export default defineConfig({
         // are only 74 KB, but 55 KB of it is for a threads branch this site can
         // never take, and all of it belongs to the lazy path either way.
         globIgnores: ['**/avif*.js'],
-        // The worker is ~1.3 MB and grows each release; workbox silently skips
-        // anything over its 2 MiB default, so pin the ceiling rather than drift into it.
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],

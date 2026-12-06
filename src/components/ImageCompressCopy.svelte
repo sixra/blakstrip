@@ -43,8 +43,9 @@
       Want the metadata gone without touching the picture? <a
         href="/media-strip"
         class="text-ink underline underline-offset-4"
-        ><span class="link-text">Remove image metadata</span></a
-      > rewrites the container and leaves every pixel exactly as it was.
+      >
+        <span class="link-text">Remove image metadata</span>
+      </a> rewrites the container and leaves every pixel exactly as it was.
     </p>
   {/snippet}
 </ToolPageCopy>

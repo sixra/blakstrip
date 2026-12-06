@@ -95,6 +95,9 @@ All notable changes to this project are documented in this file. The format is b
   square, readable at tab size. On Android the icon fills the launcher's shape without cutting the
   "b". A link to blakstrip shown in a chat or a post shows the new wordmark and its lines in the
   site's own type and colours.
+- **Dependencies**: moved to pnpm 12.26.0 and updated every dependency, `@vite-pwa/astro` to 2.
+  TypeScript stays on 6 until `typescript-eslint` supports 7. An installed app moves to the new
+  service worker through the usual update notice.
 
 ### Removed
 

@@ -247,14 +247,17 @@
           <button
             type="button"
             class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
-            onclick={save}>Download the clean file</button
+            onclick={save}
           >
+            Download the clean file
+          </button>
           <p class="text-muted text-center text-[13px]">
             Want it smaller too? <a
               href="/image-compress"
               class="text-ink underline underline-offset-4"
-              ><span class="link-text">Compress an image</span></a
-            > re-encodes it in your browser.
+            >
+              <span class="link-text">Compress an image</span>
+            </a> re-encodes it in your browser.
           </p>
         {/if}
       {/snippet}

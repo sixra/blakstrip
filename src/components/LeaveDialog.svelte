@@ -49,14 +49,18 @@
         <button
           type="button"
           class="btn btn-secondary min-h-12 px-4 text-[15px] font-bold"
-          onclick={onLeave}>Leave</button
+          onclick={onLeave}
         >
+          Leave
+        </button>
         <button
           bind:this={stayEl}
           type="button"
           class="btn btn-main min-h-12 px-4 text-[15px] font-bold"
-          onclick={onStay}>Stay</button
+          onclick={onStay}
         >
+          Stay
+        </button>
       </div>
     </div>
   {/if}
